@@ -82,6 +82,11 @@ data class RecoveryResult(
      * previous night's sleep scores.
      */
     val sleepScores: Map<LocalDate, Int> = emptyMap(),
+    /**
+     * Fitness (42-day) and fatigue (7-day) after each worn day of the last [Recovery.CTL_DAYS] before [date], oldest
+     * first: the same run [loadTrend] is the last of. Empty under a week of loads.
+     */
+    val loadTrends: List<Pair<LocalDate, Recovery.LoadTrend>> = emptyList(),
 )
 
 /**
@@ -152,7 +157,8 @@ class RecoveryEngine(private val dao: HealthDao) {
         )
 
         val loads = base.loads
-        val loadTrend = if (loads.size >= 7) Recovery.fitnessFatigue(loads).last() else null
+        val trends = if (loads.size >= 7) Recovery.fitnessFatigue(loads) else null
+        val loadTrend = trends?.last()
         val chronic = loadTrend?.ctl
         val (regularity, sleepHealth) = sleepRegularity(span, reads, base)
         val todayLoad = base.todaySplit.total
@@ -169,6 +175,8 @@ class RecoveryEngine(private val dao: HealthDao) {
             usualBedtime(mains.filterKeys { it <= midnight }.values, date, zone),
             dailyLoads = base.loadDays.map { span.dayOf(it.first) to it.second }
                 .filter { it.first >= date.minusDays(RECENT_LOAD_DAYS.toLong()) },
+            loadTrends = trends.orEmpty().zip(base.loadDays) { t, d -> span.dayOf(d.first) to t }
+                .filter { it.first >= date.minusDays(Recovery.CTL_DAYS.toLong()) },
             strapScore = tonight?.strapDay?.let(reads.strapNights::get)?.score,
             sleepScore = tonight?.let { SleepScore.of(it, nights, base.sleepNeed) },
             sleepScores = nights.associate { span.dayOf(it.day) to SleepScore.of(it, nights, base.sleepNeed).total },

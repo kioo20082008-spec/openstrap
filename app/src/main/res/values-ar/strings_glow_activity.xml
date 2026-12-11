@@ -94,4 +94,17 @@
     <string name="glow_activity_steps_on">خطوة، ⁨%1$s⁩</string>
     <string name="glow_activity_asleep_a_night">النوم في الليلة</string>
     <string name="glow_activity_day_by_day">يوماً بيوم</string>
+    <string name="glow_activity_steps_left">باقي ⁨%1$s⁩</string>
+    <string name="glow_activity_load_today_title">الجهد اليوم</string>
+    <string name="glow_activity_hourly_title">الخطوات ساعة بساعة</string>
+    <string name="glow_activity_hourly_note">الخط: معدّلك لهالوقت</string>
+    <string name="glow_activity_active_kcal">سعرات نشطة</string>
+    <string name="glow_activity_out_of">/ ⁨%1$s⁩</string>
+    <plurals name="glow_activity_workouts_week"><item quantity="zero">هذا الأسبوع ⁨%d⁩</item><item quantity="one">هذا الأسبوع ⁨%d⁩</item><item quantity="two">هذا الأسبوع ⁨%d⁩</item><item quantity="few">هذا الأسبوع ⁨%d⁩</item><item quantity="many">هذا الأسبوع ⁨%d⁩</item><item quantity="other">هذا الأسبوع ⁨%d⁩</item></plurals>
+    <string name="glow_activity_hr_short">النبض</string>
+    <string name="glow_activity_fitness_fatigue">اللياقة والإجهاد</string>
+    <string name="glow_activity_last_6_weeks">آخر 6 أسابيع</string>
+    <string name="glow_activity_fitness_42">اللياقة (42 يوم)</string>
+    <string name="glow_activity_fatigue_7">الإجهاد (7 أيام)</string>
+    <string name="glow_activity_more_facts">مؤشرات اللياقة</string>
 </resources>

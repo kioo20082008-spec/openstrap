@@ -232,4 +232,32 @@
     <string name="glow_activity_asleep_a_night">Asleep a night</string>
     <!-- The title of the list of the week's days. -->
     <string name="glow_activity_day_by_day">Day by day</string>
+    <!-- W1 Activity: under the steps dial, the steps still to go to the goal. -->
+    <string name="glow_activity_steps_left"><xliff:g id="steps" example="760">%1$s</xliff:g> to go</string>
+    <!-- W1 Activity: beside the steps dial, the name over today's Load figure. -->
+    <string name="glow_activity_load_today_title">Load today</string>
+    <!-- W1 Activity: a card's title, today's steps in hourly columns. -->
+    <string name="glow_activity_hourly_title">Steps hour by hour</string>
+    <!-- W1 Activity: the hourly card's note, what the dashed line is. Short. -->
+    <string name="glow_activity_hourly_note">Line: your usual by hour</string>
+    <!-- W1 Activity: a meter row's name, active kilocalories. -->
+    <string name="glow_activity_active_kcal">Active calories</string>
+    <!-- W1 Activity: after a figure, its goal: "/ 8,000". -->
+    <string name="glow_activity_out_of">/ <xliff:g id="goal" example="8,000">%1$s</xliff:g></string>
+    <!-- W1 Activity: the workouts card's note, workouts so far this week. -->
+    <plurals name="glow_activity_workouts_week">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> this week</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> this week</item>
+    </plurals>
+    <!-- W1 Activity: the small name over a workout's average heart rate. Very short. -->
+    <string name="glow_activity_hr_short">HR</string>
+    <!-- W1 Activity: a card's title, fitness and fatigue on one chart. -->
+    <string name="glow_activity_fitness_fatigue">Fitness and fatigue</string>
+    <!-- W1 Activity: the fitness and fatigue card's note, the span it draws. -->
+    <string name="glow_activity_last_6_weeks">Last 6 weeks</string>
+    <!-- W1 Activity: legend keys of the fitness and fatigue chart. -->
+    <string name="glow_activity_fitness_42">Fitness (42 days)</string>
+    <string name="glow_activity_fatigue_7">Fatigue (7 days)</string>
+    <!-- W1 Activity: the title of the list with VO2 max and Time to recover. -->
+    <string name="glow_activity_more_facts">Fitness markers</string>
 </resources>

@@ -75,4 +75,42 @@
     <string name="glow_sleep_use_strap_times">Use the strap\'s times</string>
     <!-- The naps row in a sleep detail's related list when the day had none. -->
     <string name="glow_sleep_naps_none">None that day</string>
+    <!-- The W1 sleep tab. Beside the score's dial: the time asleep, and a part of the score in its card. -->
+    <string name="glow_sleep_w1_duration">Duration</string>
+    <!-- Under the time asleep: the user's sleep need, "Your need 7:45". -->
+    <string name="glow_sleep_w1_need">Your need <xliff:g id="need" example="7:45">%1$s</xliff:g></string>
+    <!-- Beside the score's dial: time asleep over time in bed. -->
+    <string name="glow_sleep_w1_efficiency">Efficiency</string>
+    <!-- Title of the card with the night's hypnogram and stage totals. -->
+    <string name="glow_sleep_w1_stages_title">Sleep stages</string>
+    <!-- The stages card's note: bedtime to waking. -->
+    <string name="glow_sleep_w1_times"><xliff:g id="start" example="23:10">%1$s</xliff:g> → <xliff:g id="end" example="06:34">%2$s</xliff:g></string>
+    <!-- Title of the card that breaks the sleep score into its parts. -->
+    <string name="glow_sleep_w1_parts_title">Where the score came from</string>
+    <!-- The parts card's note: each part is scored out of 100. -->
+    <string name="glow_sleep_w1_parts_note">Out of 100</string>
+    <!-- A part of the sleep score: how unbroken the night was. -->
+    <string name="glow_sleep_w1_continuity">Continuity</string>
+    <!-- A part of the sleep score: how close the night's timing was to your usual. -->
+    <string name="glow_sleep_w1_regularity">Regularity</string>
+    <!-- Duration's reason: time asleep against need. -->
+    <string name="glow_sleep_w1_duration_reason"><xliff:g id="asleep" example="7:24">%1$s</xliff:g> of your <xliff:g id="need" example="7:45">%2$s</xliff:g> need</string>
+    <!-- Continuity's reason: minutes awake after falling asleep. -->
+    <string name="glow_sleep_w1_waso"><xliff:g id="minutes" example="18">%1$d</xliff:g> min awake after falling asleep</string>
+    <!-- Continuity's reason with the count of awakenings longer than some minutes. -->
+    <string name="glow_sleep_w1_waso_awakenings"><xliff:g id="minutes" example="18">%1$d</xliff:g> min awake after falling asleep · awakenings over <xliff:g id="limit" example="5">%2$d</xliff:g> min: <xliff:g id="count" example="2">%3$d</xliff:g></string>
+    <!-- Continuity without stages. -->
+    <string name="glow_sleep_w1_needs_stages">Needs the night's stages</string>
+    <!-- Regularity's reason: how far the sleep midpoint was from the usual. -->
+    <string name="glow_sleep_w1_midpoint">Sleep midpoint <xliff:g id="minutes" example="25">%1$d</xliff:g> min from your usual</string>
+    <!-- Regularity before there are enough earlier nights. -->
+    <string name="glow_sleep_w1_needs_nights">Needs <xliff:g id="nights" example="5">%1$d</xliff:g> earlier nights</string>
+    <!-- Title of the card with the last seven nights' time asleep. -->
+    <string name="glow_sleep_w1_nights_title">Last 7 nights</string>
+    <!-- The nights card's note: the dashed line is the sleep need. -->
+    <string name="glow_sleep_w1_need_line">Line: your need <xliff:g id="need" example="7:45">%1$s</xliff:g></string>
+    <!-- Under the nights: the average nightly sleep shortfall. -->
+    <string name="glow_sleep_w1_balance">Sleep balance</string>
+    <!-- After the shortfall's minutes: per night. Short. -->
+    <string name="glow_sleep_w1_per_night">min a night</string>
 </resources>

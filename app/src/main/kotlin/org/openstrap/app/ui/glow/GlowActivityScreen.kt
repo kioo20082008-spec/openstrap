@@ -91,6 +91,21 @@ import org.openstrap.app.ui.glow.draw.EdgeKind
 import org.openstrap.app.ui.glow.draw.DotSize
 import org.openstrap.app.ui.glow.draw.level
 import org.openstrap.app.presentation.topSports
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import org.openstrap.app.data.Recovery
+import org.openstrap.app.data.Weeks
+import org.openstrap.app.ui.theme.NumberFamily
 
 /** Heart points' weekly aim: 100 or more over the last seven days. */
 private const val HEART_POINTS_TARGET = ActivityCopy.HEART_POINTS_TARGET
@@ -99,10 +114,11 @@ private const val HEART_POINTS_TARGET = ActivityCopy.HEART_POINTS_TARGET
 private const val LISTED_WORKOUTS = 5
 
 /*
- * The Activity tab (spec 5.3): "how much did I move and train". A card to start a sport today, steps glowing, Load
- * against your usual, this week's facts and the workouts ([activityCards]). Every card and row opens its detail; the
- * method behind each number (calories, active minutes, VO2 max, Load's parts) is in their info sheets. Workouts under
- * way and the morning check-in live on Today.
+ * The Activity tab (spec 5.3, the W1 look since Dec 2026): "how much did I move and train". The steps dial with active
+ * minutes and Load beside it, the day's steps hour by hour against your usual, the day's meters, the workouts, fitness
+ * against fatigue, then Start a workout, Heart points and the fitness facts ([activityCards]). Every card and row opens
+ * its detail; the method behind each number is in their info sheets. Workouts under way and the morning check-in live
+ * on Today.
  */
 @Composable
 fun GlowActivityScreen(
@@ -149,6 +165,7 @@ fun GlowActivityScreen(
     val stored = activity.heartPointsOn(state.date)
     val heartPoints = state.pai?.total ?: stored[state.date]?.total
     val r = recovery?.takeIf { it.date == state.date }
+    val goals = LocalGoals.current
     val slots = activityCards(ActivityFacts(isToday = isToday, suggestion = suggestion != null))
     // A partial day lowers the steps and the day's totals: those two cards carry the tag (spec 4.3).
     var partialInfo by rememberSaveable { mutableStateOf(false) }
@@ -159,36 +176,34 @@ fun GlowActivityScreen(
     CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }, LocalEntryScreen provides "activity") {
         GlowScreenList(contentPadding, list) {
             add(Pane.Full, GlowBlocks.HEADER) { header() }
-            tabCards(slots) { card, m ->
+            // The W1 sections (Dec 2026): the steps dial with active minutes and Load, the day hour by hour, the day's
+            // meters, the workouts and fitness against fatigue. The older cards they don't replace follow.
+            add(Pane.Full, "w1-hero") { ActivityDialHero(state.steps, goals.steps, r, { onOpenMetric(Metric.Steps) }, open) }
+            add(Pane.Full, "w1-hourly") { HourlyStepsCard(state.hourlySteps, usualSteps, isToday) { onOpenMetric(Metric.Steps) } }
+            add(Pane.Full, "w1-meters") {
+                DayMetersCard(state, r, goals.steps, goals.calories, partial, onEditProfile, { onOpenMetric(Metric.Steps) }, open)
+            }
+            add(Pane.Full, "w1-workouts") {
+                WorkoutsList(
+                    state.date, workouts, suggestion?.takeIf { isToday }, onOpenWorkout, onAllWorkouts, onAddWorkout,
+                    onSaveSuggestion, onDismissSuggestion,
+                )
+            }
+            r?.loadTrends?.takeIf { it.size >= 2 }?.let { trends ->
+                add(Pane.Full, "w1-fitness") { FitnessFatigueCard(trends) { open(Score.Load) } }
+            }
+            tabCards(slots.filter { it.card !in W1_REPLACED }) { card, m ->
                 when (card) {
                     ActivityCard.Start -> StartCard(sports, onStartWorkout, onAllSports)
-                    ActivityCard.Steps -> LocalGoals.current.steps.let { goal ->
-                        val n = remember { java.text.NumberFormat.getIntegerInstance(java.util.Locale.US) }
-                        RingPathHero(
-                            state.steps, goal, stringResource(R.string.dials_steps_word),
-                            if (state.steps >= goal) stringResource(R.string.dials_steps_done)
-                            else stringResource(R.string.dials_path_left, n.format(goal - state.steps)),
-                        ) { onOpenMetric(Metric.Steps) }
-                    }
-                    ActivityCard.ActiveMinutes -> r?.activity.let { a ->
-                        SmallCard(
-                            MetricColors.steps, stringResource(R.string.glow_activity_active_minutes), a?.weekEquivalent?.toString(), null,
-                            a?.let { TabCopy.activeMinutes(it.weekEquivalent, Activity.MVPA_WEEKLY_TARGET) } ?: NO_READING, m,
-                            onClick = { open(Score.ActiveMinutes) },
-                        )
-                    }
                     ActivityCard.HeartPoints -> SmallCard(
                         MetricColors.heart, stringResource(R.string.glow_activity_heart_points),
                         heartPoints?.roundToInt()?.toString(), null,
                         heartPoints?.let { TabCopy.heartPoints(it.roundToInt(), HEART_POINTS_TARGET) } ?: AFTER_NEXT_SYNC, m,
                         onClick = { open(Score.HeartPoints) },
                     )
-                    ActivityCard.Load -> DayLoadCard(r) { open(Score.Load) }
-                    ActivityCard.Facts -> DayFactsList(state, r, workouts, isToday, onEditProfile, open, partial)
-                    ActivityCard.Workouts -> WorkoutsList(
-                        state.date, workouts, suggestion?.takeIf { isToday }, onOpenWorkout, onAllWorkouts, onAddWorkout,
-                        onSaveSuggestion, onDismissSuggestion,
-                    )
+                    ActivityCard.Facts -> DayFactsList(r, workouts, isToday, open)
+                    // Drawn by the W1 sections above.
+                    ActivityCard.Steps, ActivityCard.ActiveMinutes, ActivityCard.Load, ActivityCard.Workouts -> Unit
                 }
             }
         }
@@ -240,51 +255,16 @@ private val StartTileGap = 8.dp
 private const val MORE_BY_USE = 8
 
 
-/* ------------------------------------------------ Load ---------------------------------------------- */
-
-/**
- * Load today, its light filling across toward your usual for a day, and the week's balance in a word. Above your
- * usual it glows stronger. Opens the Load detail, where Strain, fitness and fatigue live. TODO(step 6): the ghost line
- * of your usual Load by this time needs past days' Load hour by hour. The engine keeps each past day's Load only as a
- * total ([org.openstrap.app.data.Recovery.dailyLoad]); hours would mean re-running it 24 times for each of 30 days in
- * every recompute, with nothing to cache them in.
- * As high as its title and number, not the grid's Wide height, which left a band of empty light under them (user, 2026-11-04).
- */
-@Composable
-private fun DayLoadCard(r: RecoveryResult?, onClick: () -> Unit) {
-    val usual = r?.chronicLoad?.takeIf { it > 0f }
-    val status = r?.let { TodayCopy.loadStatus(it.load, it.chronicLoad, endOfDay = it.date != LocalDate.now()) }
-    EdgeCard(
-        MetricColors.load, Modifier.fillMaxWidth(),
-        status = if (status == LoadBand.Above) EdgeStatus.Above else EdgeStatus.Usual,
-        kind = EdgeKind.Level, progress = r?.let { l -> usual?.let { l.load / it } } ?: 0f, onClick = onClick,
-    ) {
-        EdgeTitle(stringResource(R.string.glow_activity_load), TabCopy.loadBalance(r?.loadTrend))
-        EdgeValue(
-            r?.load?.roundToInt()?.toString(), stringResource(R.string.glow_activity_load_today),
-            if (r == null) NO_READING else TabCopy.loadUsual(usual),
-        )
-    }
-}
-
 /* ------------------------------------------------ Facts --------------------------------------------- */
 
 /**
- * The day's smaller facts: VO2 max, time to recover, calories and distance, each opening its detail. Active minutes and
- * Heart points are the Small pair above.
+ * The day's fitness facts: VO2 max and time to recover, each opening its detail. Calories and distance are in the W1
+ * meters card ([DayMetersCard]); active minutes and Load beside the steps dial.
  */
-// One branch per fact and its missing case, as flat as the list reads. It was FactsList before the rename.
-@Suppress("CyclomaticComplexMethod")
 @Composable
-private fun DayFactsList(
-    state: DayUiState, r: RecoveryResult?, workouts: List<WorkoutAnalysis>, isToday: Boolean, onEditProfile: () -> Unit, open: (Score) -> Unit,
-    /** The Partial day tag: calories and distance are the day's totals. */
-    tag: TitleTag? = null,
-) {
-    val waiting = NO_READING
+private fun DayFactsList(r: RecoveryResult?, workouts: List<WorkoutAnalysis>, isToday: Boolean, open: (Score) -> Unit) {
     val note = if (isToday) stringResource(R.string.glow_activity_so_far) else null
-    ListPanel(title = stringResource(R.string.glow_activity_today), note = note, tag = tag) {
-        val a = r?.activity
+    ListPanel(title = stringResource(R.string.glow_activity_more_facts), note = note) {
         // The latest workout the strap read VO2 max from; the estimate from your profile otherwise.
         val fromWorkouts = remember(workouts) {
             workouts.sortedByDescending { it.workout.start }
@@ -312,33 +292,15 @@ private fun DayFactsList(
             recover?.second ?: stringResource(R.string.glow_activity_no_recent_workout), dash = recover?.first != null,
             onClick = { open(Score.Recover) }, icon = Score.Recover.rowIcon(),
         )
-        // Active kcal leads, the total under it; the ring in the icon's place fills to the goal (calories spec 4.4).
-        val e = r?.calories
-        val goal = LocalGoals.current.calories
-        val active = e?.activeKcal?.roundToInt()
-        ListRow(
-            stringResource(R.string.glow_activity_calories), MetricColors.calories, active?.let { Units.count(it) },
-            e?.let { CaloriesCopy.rowLine(active ?: 0, goal, it.totalKcal.roundToInt()) }
-                ?: stringResource(R.string.glow_activity_add_profile_to_see),
-            onClick = if (e == null && r != null) onEditProfile else { { open(Score.Calories) } }, dash = e != null,
-            icon = Score.Calories.rowIcon(), ring = active?.let { CaloriesCopy.share(it, goal) },
-        )
-        // Ours from step length and height when we can; the strap's own figure otherwise. Always approximate.
-        val distance = a?.distanceMeters ?: state.distanceMeters?.toFloat()
-        ListRow(
-            stringResource(R.string.glow_activity_distance), MetricColors.steps, distance?.let { Units.km(it, Units.Precision.Day) },
-            if (distance == null) waiting else ActivityCopy.distanceSource(a?.distanceMeters != null),
-            onClick = { open(Score.Distance) }, icon = Score.Distance.rowIcon(),
-        )
     }
 }
 
 /* ---------------------------------------------- Workouts -------------------------------------------- */
 
 /**
- * The day's workouts and the latest before it, a workout to save when the strap noticed one, then ways to add one
- * and to see them all. No scrolling window inside: the list is short and "All workouts" is always there. The rows sit
- * under day headers ("Today", "Yesterday", "Wed 21 Oct") rather than each saying its date.
+ * The W1 workouts card: the day's workouts and the latest before it, each as [W1WorkoutRow] (its day and length, average
+ * heart rate, Load and a zone bar), a workout to save when the strap noticed one, then ways to add one and to see them
+ * all. The note counts the workouts so far this week.
  */
 @Composable
 private fun WorkoutsList(
@@ -349,34 +311,68 @@ private fun WorkoutsList(
     fun dayOf(a: WorkoutAnalysis) = Instant.ofEpochSecond(a.workout.start).atZone(zone).toLocalDate()
     // Newest first within the day too, as under every day before it.
     // Worked out once per list of workouts and day: the list grows with every workout you've done.
-    val (today, shown) = remember(workouts, date) {
+    val (week, shown) = remember(workouts, date) {
         val today = workouts.filter { dayOf(it) == date }.sortedByDescending { it.workout.start }
         val before = workouts.filter { dayOf(it) < date }.sortedByDescending { it.workout.start }
-        today to (today + before.take((LISTED_WORKOUTS - today.size).coerceAtLeast(0)))
+        val from = Weeks.start(date)
+        workouts.count { dayOf(it) in from..date } to (today + before.take((LISTED_WORKOUTS - today.size).coerceAtLeast(0)))
     }
-    // From every workout (newest first), so a row glows the same here and in All workouts.
-    val usual = remember(workouts) { Workouts.usualLoad(workouts.map { it.workout.trainingLoad }) }
-    val note = if (today.isNotEmpty()) pluralStringResource(R.plurals.glow_activity_this_day, today.size, today.size) else null
-    ListPanel(title = stringResource(R.string.glow_activity_workouts), note = note) {
-        var first = true
-        fun divider() = !first.also { first = false }
-        suggestion?.let { SuggestionRow(it, onSave, onDismiss, divider()) }
+    val now = LocalDate.now()
+    W1Card(stringResource(R.string.glow_activity_workouts), pluralStringResource(R.plurals.glow_activity_workouts_week, week, week)) {
+        suggestion?.let { SuggestionRow(it, onSave, onDismiss, divider = true) }
         if (shown.isEmpty()) ListRow(
             stringResource(R.string.glow_activity_no_workouts), MetricColors.heart, null,
-            stringResource(R.string.glow_activity_no_workouts_note), dash = false, divider = divider(),
+            stringResource(R.string.glow_activity_no_workouts_note), dash = false,
         )
-        var day: LocalDate? = null
-        shown.forEach { a ->
-            if (dayOf(a) != day) {
-                day = dayOf(a)
-                WorkoutDayHeader(TabCopy.workoutDay(dayOf(a), LocalDate.now()))
-                // The first row under a header has no hairline: the header already parts it from the day before.
-                first = true
-            }
-            WorkoutRow(a, usual, divider()) { onOpen(a.workout.start) }
-        }
-        PageRow(stringResource(R.string.glow_activity_add_workout), onClick = onAdd, divider = divider())
+        shown.forEach { a -> W1WorkoutRow(a, TabCopy.workoutDay(dayOf(a), now)) { onOpen(a.workout.start) } }
+        PageRow(stringResource(R.string.glow_activity_add_workout), onClick = onAdd)
         PageRow(stringResource(R.string.glow_activity_all_workouts), onClick = onAll)
+    }
+}
+
+/**
+ * A workout in the W1 card: the sport (with "Auto-detected" when the strap logged it by itself), its day and length
+ * under it, its average heart rate and Load at the end, and an 8 dp zone bar under the row when it has zone times.
+ */
+@Composable
+private fun W1WorkoutRow(a: WorkoutAnalysis, day: String, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).topHairline(true, RowHairline).padding(vertical = 12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        a.sportName, color = AppColors.ink, style = GlowType.body.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (!a.startedByYou) {
+                        Spacer(Modifier.width(6.dp))
+                        OutlineTag(TabCopy.AUTO_DETECTED)
+                    }
+                }
+                Text(
+                    stringResource(R.string.glow_activity_day_time, day, Units.duration(a.activeSeconds)),
+                    color = AppColors.muted, style = GlowType.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            WorkoutFigure(stringResource(R.string.glow_activity_hr_short), a.workout.averageHeartRate?.takeIf { it > 0 }?.toString())
+            Spacer(Modifier.width(16.dp))
+            WorkoutFigure(stringResource(R.string.glow_activity_load), a.workout.trainingLoad?.takeIf { it > 0 }?.toString())
+        }
+        if (a.zoneSeconds.any { it > 0 }) {
+            ZoneBar(a.zoneSeconds, ZONE_COLORS, Modifier.fillMaxWidth().padding(top = 10.dp), height = 8.dp, gap = 2.dp, corner = 2.dp, ends = 2.dp)
+        }
+    }
+}
+
+/** A workout's small figure: its name in Caption over the number. */
+@Composable
+private fun WorkoutFigure(name: String, value: String?) {
+    Column {
+        Text(name, color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+        Text(value ?: EMPTY_FIGURE, color = AppColors.ink, style = FigureStyle.copy(fontSize = 17.sp), maxLines = 1)
     }
 }
 
@@ -475,5 +471,294 @@ private fun SuggestionRow(s: org.openstrap.app.data.WorkoutSuggestions.Suggestio
             PageButton(stringResource(R.string.glow_save), onSave, Modifier.weight(1f), primary = true, size = ButtonSize.Row)
             PageButton(stringResource(R.string.glow_activity_not_a_workout), onDismiss, Modifier.weight(1f), size = ButtonSize.Row, onCard = true)
         }
+    }
+}
+
+/* ------------------------------------------------ W1 ------------------------------------------------ */
+
+/** The cards the W1 sections draw in their place: the steps hero, the active minutes and Load cards, the workouts list. */
+private val W1_REPLACED = setOf(ActivityCard.Steps, ActivityCard.ActiveMinutes, ActivityCard.Load, ActivityCard.Workouts)
+
+/** The W1 hues of the day's meters and the fitness chart, as the approved mockup draws them. */
+private val ActiveHue = Color(0xFF3DDC84)
+private val KcalHue = Color(0xFFFF8A7A)
+private val DistanceHue = Color(0xFFB48CFF)
+private val FitnessHue = Color(0xFF4FA3FF)
+private val FatigueHue = Color(0xFFFF8A7A)
+
+private val HeroDial = 160.dp
+private val HeroStroke = 12.dp
+private val W1Pad = 18.dp
+private const val EMPTY_FIGURE = "–"
+private val HourLabels = listOf("00", "06", "12", "18", "24")
+
+/** A W1 figure: the number face, bold, laid out left to right. */
+private val FigureStyle: TextStyle
+    get() = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, textDirection = TextDirection.Ltr)
+
+/** A W1 card: solid, 18 dp in, a bold title with an optional [tag] and a muted [note] on one row, then [content]. */
+@Composable
+private fun W1Card(
+    title: String, note: String? = null, tag: TitleTag? = null, onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().ringCard()
+            .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+            .padding(horizontal = W1Pad, vertical = 6.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title, color = AppColors.ink, style = RingType.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (tag != null) OutlineTag(tag.text, Modifier.padding(start = 8.dp), onClick = tag.onClick)
+            }
+            if (note != null) {
+                Spacer(Modifier.width(12.dp))
+                Text(note, color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+            }
+        }
+        content()
+    }
+}
+
+/**
+ * The W1 header: today's steps on a 160 dp dial in the steps hue against the step goal, what's left under the number
+ * (or that the goal is met), and beside it active minutes over the last 7 days and today's Load, each opening its detail.
+ */
+@Composable
+private fun ActivityDialHero(steps: Int, goal: Int, r: RecoveryResult?, onSteps: () -> Unit, open: (Score) -> Unit) {
+    val n = remember { java.text.NumberFormat.getIntegerInstance(java.util.Locale.US) }
+    val share = rememberSeenShare(if (goal > 0) steps / goal.toFloat() else 0f)
+    val hue = AppColors.readable(RingColors.Steps)
+    val track = AppColors.ink.copy(alpha = 0.1f)
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(HeroDial).clip(CircleShape).clickable(onClick = onSteps), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(HeroDial)) {
+                val w = HeroStroke.toPx()
+                val arc = Size(size.width - w, size.height - w)
+                val tl = Offset(w / 2, w / 2)
+                drawArc(track, 0f, 360f, false, tl, arc, style = Stroke(w))
+                val sweep = 360f * share.value.coerceIn(0f, 1f)
+                if (sweep > 0f) drawArc(hue, -90f, sweep, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val text = n.format(steps)
+                val big = when {
+                    text.length >= 6 -> 28.sp
+                    text.length == 5 -> 32.sp
+                    else -> 40.sp
+                }
+                Text(text, color = AppColors.ink, maxLines = 1, style = FigureStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = big))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (steps >= goal) stringResource(R.string.glow_activity_goal_met)
+                    else stringResource(R.string.glow_activity_steps_left, n.format(goal - steps)),
+                    color = hue, style = GlowType.caption.copy(fontSize = 12.sp), maxLines = 1,
+                )
+            }
+        }
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            val a = r?.activity
+            HeroStat(
+                stringResource(R.string.glow_activity_active_minutes), a?.weekEquivalent?.toString(),
+                a?.let { TabCopy.activeMinutes(it.weekEquivalent, Activity.MVPA_WEEKLY_TARGET) } ?: NO_READING,
+            ) { open(Score.ActiveMinutes) }
+            RingDivider()
+            HeroStat(
+                stringResource(R.string.glow_activity_load_today_title), r?.load?.roundToInt()?.toString(),
+                if (r == null) NO_READING else TabCopy.loadUsual(r.chronicLoad?.takeIf { it > 0f }),
+            ) { open(Score.Load) }
+        }
+    }
+}
+
+/** One of the two figures beside the steps dial: its name, the number, and a short line under it. */
+@Composable
+private fun HeroStat(title: String, value: String?, note: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
+        Text(title, color = AppColors.muted, style = GlowType.secondary, maxLines = 1)
+        Text(value ?: EMPTY_FIGURE, color = AppColors.ink, style = FigureStyle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+        Text(note, color = AppColors.muted, style = GlowType.caption, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/**
+ * Today's steps hour by hour: 24 columns (9 dp at most, rounded tops, the current hour full and the rest softer), your
+ * usual steps in each hour as a dashed line when there's a usual ([usual] is its running total by the end of each hour),
+ * a faint line at now, and the hours under it. Time runs left to right in every language.
+ */
+@Composable
+private fun HourlyStepsCard(hourly: List<Float>, usual: List<Float>?, isToday: Boolean, onClick: () -> Unit) {
+    val perHour = remember(usual) {
+        usual?.takeIf { it.size == 24 }?.let { u -> List(24) { h -> (u[h] - if (h == 0) 0f else u[h - 1]).coerceAtLeast(0f) } }
+    }
+    val now = if (isToday) java.time.LocalTime.now() else null
+    val bar = AppColors.readable(RingColors.Steps)
+    val line = AppColors.muted
+    val marker = AppColors.ink.copy(alpha = 0.25f)
+    val base = AppColors.ink.copy(alpha = 0.1f)
+    W1Card(
+        stringResource(R.string.glow_activity_hourly_title),
+        note = if (perHour != null) stringResource(R.string.glow_activity_hourly_note) else null, onClick = onClick,
+    ) {
+        Ltr {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(120.dp)) {
+                    val hours = 24
+                    val slot = size.width / hours
+                    val bw = minOf(9.dp.toPx(), slot * 0.7f)
+                    val bottom = size.height - 1.dp.toPx()
+                    val top = 8.dp.toPx()
+                    val peak = maxOf(hourly.maxOrNull() ?: 0f, perHour?.maxOrNull() ?: 0f, 1f)
+                    fun y(v: Float) = bottom - (bottom - top) * (v / peak)
+                    hourly.take(hours).forEachIndexed { h, v ->
+                        if (v <= 0f) return@forEachIndexed
+                        val cx = (h + 0.5f) * slot
+                        val t = y(v)
+                        val radius = CornerRadius(minOf(3.dp.toPx(), bw / 2, bottom - t))
+                        val shape = Path().apply {
+                            addRoundRect(RoundRect(cx - bw / 2, t, cx + bw / 2, bottom, topLeftCornerRadius = radius, topRightCornerRadius = radius))
+                        }
+                        drawPath(shape, bar.copy(alpha = if (now != null && h != now.hour) 0.7f else 1f))
+                    }
+                    perHour?.let { u ->
+                        val path = Path()
+                        u.forEachIndexed { h, v -> if (h == 0) path.moveTo((h + 0.5f) * slot, y(v)) else path.lineTo((h + 0.5f) * slot, y(v)) }
+                        drawPath(
+                            path, line,
+                            style = Stroke(
+                                1.5.dp.toPx(), join = StrokeJoin.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                            ),
+                        )
+                    }
+                    if (now != null) {
+                        val x = size.width * (now.hour + now.minute / 60f) / hours
+                        drawLine(marker, Offset(x, 0f), Offset(x, bottom), 1.dp.toPx())
+                    }
+                    drawLine(base, Offset(0f, bottom), Offset(size.width, bottom), 1.dp.toPx())
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    HourLabels.forEach { Text(it, color = AppColors.muted, style = GlowType.caption, maxLines = 1) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The day's meters: steps, active minutes (the last 7 days), active calories and distance, each its name, its figure
+ * over its goal and a 6 dp meter in its hue where there's a goal. Steps and calories are the false-step-corrected
+ * figures the rest of the tab shows. Each row opens its detail; calories asks for your profile while it can't be worked out.
+ */
+@Composable
+private fun DayMetersCard(
+    state: DayUiState, r: RecoveryResult?, stepGoal: Int, kcalGoal: Int, tag: TitleTag?,
+    onEditProfile: () -> Unit, onSteps: () -> Unit, open: (Score) -> Unit,
+) {
+    val n = remember { java.text.NumberFormat.getIntegerInstance(java.util.Locale.US) }
+    fun share(v: Int, goal: Int) = if (goal > 0) v / goal.toFloat() else null
+    W1Card(stringResource(R.string.glow_activity_today), tag = tag) {
+        MeterRow(
+            stringResource(R.string.glow_activity_steps), n.format(state.steps), n.format(stepGoal).takeIf { stepGoal > 0 },
+            share(state.steps, stepGoal), RingColors.Steps, onClick = onSteps,
+        )
+        val a = r?.activity
+        MeterRow(
+            stringResource(R.string.glow_activity_active_minutes), a?.weekEquivalent?.toString(), Activity.MVPA_WEEKLY_TARGET.toString(),
+            a?.let { share(it.weekEquivalent, Activity.MVPA_WEEKLY_TARGET) }, ActiveHue,
+            note = stringResource(R.string.glow_activity_last_7_days),
+        ) { open(Score.ActiveMinutes) }
+        val e = r?.calories
+        val active = e?.activeKcal?.roundToInt()
+        val noProfile = e == null && r != null
+        MeterRow(
+            stringResource(R.string.glow_activity_active_kcal), active?.let { n.format(it) }, n.format(kcalGoal).takeIf { kcalGoal > 0 },
+            active?.let { share(it, kcalGoal) }, KcalHue,
+            note = if (noProfile) stringResource(R.string.glow_activity_add_profile_to_see) else null,
+            onClick = if (noProfile) onEditProfile else { { open(Score.Calories) } },
+        )
+        // Ours from step length and height when we can; the strap's own figure otherwise. Always approximate.
+        val distance = a?.distanceMeters ?: state.distanceMeters?.toFloat()
+        MeterRow(
+            stringResource(R.string.glow_activity_distance), distance?.let { Units.distance(it, Units.Precision.Day) }, null, null, DistanceHue,
+            note = distance?.let { ActivityCopy.distanceSource(a?.distanceMeters != null) },
+        ) { open(Score.Distance) }
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+/** A meter row: [name] (and a [note] under it), the figure and "/ goal" at the end, then a 6 dp meter when there's a [share]. */
+@Composable
+private fun MeterRow(
+    name: String, value: String?, goal: String?, share: Float?, hue: Color, note: String? = null, onClick: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).topHairline(true, RowHairline).padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text(name, color = AppColors.ink, style = GlowType.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (note != null) Text(note, color = AppColors.muted, style = GlowType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(value ?: EMPTY_FIGURE, color = AppColors.ink, style = FigureStyle.copy(fontSize = 17.sp, textDirection = TextDirection.Content), maxLines = 1)
+            if (value != null && goal != null) {
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    stringResource(R.string.glow_activity_out_of, goal), color = AppColors.muted, style = GlowType.secondary,
+                    maxLines = 1, modifier = Modifier.padding(bottom = 1.dp),
+                )
+            }
+        }
+        if (share != null) FillBar(share, hue, Modifier.fillMaxWidth().padding(top = 8.dp), height = 6.dp)
+    }
+}
+
+/**
+ * Fitness (the 42-day load) and fatigue (the 7-day) over the last 6 weeks as two 2 dp lines on one axis, each ending
+ * in a ringed dot, with three recessive gridlines and the legend under it. Up to yesterday: the run Load's balance
+ * word comes from ([RecoveryResult.loadTrends]). Opens the Load detail.
+ */
+@Composable
+private fun FitnessFatigueCard(trends: List<Pair<LocalDate, Recovery.LoadTrend>>, onClick: () -> Unit) {
+    val fit = AppColors.readable(FitnessHue)
+    val fat = AppColors.readable(FatigueHue)
+    val grid = AppColors.ink.copy(alpha = 0.06f)
+    val ring = AppColors.glass
+    W1Card(stringResource(R.string.glow_activity_fitness_fatigue), note = stringResource(R.string.glow_activity_last_6_weeks), onClick = onClick) {
+        Ltr {
+            Canvas(Modifier.fillMaxWidth().padding(top = 4.dp).height(120.dp)) {
+                val pad = 8.dp.toPx()
+                val values = trends.flatMap { listOf(it.second.ctl, it.second.atl) }
+                val min = values.minOrNull() ?: 0f
+                val max = values.maxOrNull() ?: 1f
+                val spread = (max - min).coerceAtLeast(1f)
+                val lo = min - spread * 0.15f
+                val hi = max + spread * 0.15f
+                fun x(i: Int) = pad + (size.width - 2 * pad) * i / (trends.size - 1f)
+                fun y(v: Float) = pad + (size.height - 2 * pad) * (1 - (v - lo) / (hi - lo))
+                for (k in 1..3) {
+                    val gy = pad + (size.height - 2 * pad) * k / 4f
+                    drawLine(grid, Offset(0f, gy), Offset(size.width, gy), 1.dp.toPx())
+                }
+                fun series(color: Color, pick: (Recovery.LoadTrend) -> Float) {
+                    val path = Path()
+                    trends.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(i), y(pick(p.second))) else path.lineTo(x(i), y(pick(p.second))) }
+                    drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val end = Offset(x(trends.lastIndex), y(pick(trends.last().second)))
+                    drawCircle(ring, 6.dp.toPx(), end)
+                    drawCircle(color, 4.dp.toPx(), end)
+                }
+                series(fit) { it.ctl }
+                series(fat) { it.atl }
+            }
+        }
+        Legend(
+            listOf(stringResource(R.string.glow_activity_fitness_42) to fit, stringResource(R.string.glow_activity_fatigue_7) to fat),
+            Modifier.padding(top = 10.dp, bottom = 14.dp), swatch = RoundedCornerShape(2.dp),
+        )
     }
 }

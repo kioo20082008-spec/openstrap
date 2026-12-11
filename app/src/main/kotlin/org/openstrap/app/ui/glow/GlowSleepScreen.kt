@@ -7,7 +7,42 @@ import androidx.compose.ui.platform.LocalResources
 import org.openstrap.app.presentation.dotFormat
 import org.openstrap.app.presentation.Ranges
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
+import org.openstrap.app.ui.dashboard.SleepNight
+import org.openstrap.app.ui.theme.NumberFamily
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,7 +95,6 @@ import org.openstrap.app.ui.dashboard.sleepWeek
 import org.openstrap.app.ui.theme.AppIcons
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.glow.draw.StageBarLook
-import org.openstrap.app.ui.glow.draw.stageTotals
 import org.openstrap.app.ui.glow.draw.GlowMood
 import org.openstrap.app.ui.glow.draw.GlowStyle
 import org.openstrap.app.ui.glow.draw.EdgeKind
@@ -101,7 +135,7 @@ fun GlowSleepScreen(
             val pair = (breathing != null || firstNights) && state.naps.isNotEmpty()
             tabCards(slots) { card, m ->
                 when (card) {
-                    SleepCard.Hero -> NightHero(state, firstNights, onRestore) { onOpen(Detail.OfScore(Score.Sleep)) }
+                    SleepCard.Hero -> NightHero(state, rec, firstNights, onRestore) { onOpen(Detail.OfScore(Score.Sleep)) }
                     SleepCard.Vitals -> VitalsList(state, firstNights) { onOpen(Detail.OfMetric(it, night = true)) }
                     SleepCard.Regularity -> RegularityCard(state, rec?.regularity, firstNights) { onOpen(Detail.OfScore(Score.Regularity)) }
                     SleepCard.Breathing -> when {
@@ -139,32 +173,37 @@ internal val SleepGlow = GlowStyle.Midnight.copy(
 
 
 /**
- * The night (spec 5.2, the sleep hero): how long, against the rest of the week, then the score in dots with its word
- * and how often you woke beside it, the one dotted number on the card. The stages to scrub in their colours, then
- * their totals as one bar with a plain legend. No arc. As high as its content. Tapping opens the Sleep score's detail
- * ([onOpen]). A night the user deleted says so, with Restore ([onRestore]).
+ * The night in the W1 design: the score's dial with time asleep and efficiency beside it, then the stages, where the
+ * score came from and the last seven nights, each a solid card. Tapping the dial or the score's parts opens the Sleep
+ * score's detail ([onOpen]). No night to show keeps the card that says why, with Restore for a night the user deleted
+ * ([onRestore]).
  */
 @Composable
-private fun NightHero(state: DayUiState, firstNights: Boolean, onRestore: (org.openstrap.app.data.db.SleepSession) -> Unit, onOpen: () -> Unit) {
+private fun NightHero(
+    state: DayUiState, rec: org.openstrap.app.data.RecoveryResult?, firstNights: Boolean,
+    onRestore: (org.openstrap.app.data.db.SleepSession) -> Unit, onOpen: () -> Unit,
+) {
     val session = state.sleep
     val isToday = state.date == LocalDate.now()
-    // The redesign: a night to show gets the Sky hero; none keeps the card that says why.
     if (session != null) {
         val asleep = state.asleepSeconds ?: (session.end - session.start)
-        val zone = java.time.ZoneId.systemDefault()
-        val totals = state.sleepBreakdown?.let { stageTotals(it.byStage) }.orEmpty()
-        val longest = totals.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
-        RingSkyHero(
-            hours = asleep / 3600, minutes = asleep % 3600 / 60,
-            units = stringResource(R.string.dials_unit_h) to stringResource(R.string.dials_unit_m),
-            line = listOfNotNull(session.score?.let { "$it · ${TabCopy.sleepScoreLine(it)}" }, TabCopy.woke(session.wakeCount)).joinToString(" · "),
-            start = org.openstrap.app.presentation.TimeOfDay.format(session.start, zone),
-            end = org.openstrap.app.presentation.TimeOfDay.format(session.end, zone),
-            stages = totals.map { (stage, seconds) ->
-                StageLine(org.openstrap.app.presentation.SLEEP_NAMES[stage].orEmpty(), seconds / longest.toFloat(), org.openstrap.app.presentation.Units.duration(seconds), stageColor(stage))
-            },
-            onOpen = onOpen, score = session.score,
-        )
+        val result = state.sleepScore
+        val needMinutes = result?.needMinutes ?: rec?.sleepNeed ?: (LocalGoals.current.sleepSeconds / 60).toInt()
+        val inBed = (session.end - session.start).coerceAtLeast(1L)
+        // Efficiency only with stages: without them time asleep is the whole time in bed.
+        val efficiency = state.sleepBreakdown?.let { (asleep * 100 / inBed).toInt().coerceIn(0, 100) }
+        Column(Modifier.fillMaxWidth()) {
+            SleepDialHeader(result?.total ?: session.score, asleep, needMinutes, efficiency, TabCopy.woke(session.wakeCount), onOpen)
+            if (state.sleepStages.isNotEmpty() || state.sleepBreakdown != null) {
+                Spacer(Modifier.height(12.dp))
+                StagesCard(state, session)
+            }
+            if (result != null) {
+                Spacer(Modifier.height(12.dp))
+                ScorePartsCard(result, onOpen)
+            }
+            NightsCard(state, needMinutes, rec)
+        }
         return
     }
     // No night to show: the card says why (and Restore for a night the user deleted).
@@ -318,4 +357,348 @@ private fun NapsCard(state: DayUiState, modifier: Modifier, onOpen: () -> Unit) 
         TabCopy.naps(naps.size, clock(naps.first().start)), modifier, kind = EdgeKind.Earlier, onClick = onOpen,
         extra = if (stages.isEmpty()) null else ({ StageStrip(stages, Modifier.padding(top = 8.dp)) }),
     )
+}
+
+/* ------------------------------------------------ W1 ------------------------------------------------ */
+
+/** The W1 stage colours, deep to awake: deep the darkest violet, REM the palest, awake amber. Fills, never text. */
+private fun w1StageColor(stage: Int): Color = when (stage) {
+    org.openstrap.app.data.db.SleepStage.DEEP -> Color(0xFF4A3AD1)
+    org.openstrap.app.data.db.SleepStage.REM -> Color(0xFFC7BCFF)
+    org.openstrap.app.data.db.SleepStage.AWAKE -> Color(0xFFFFC24A)
+    else -> Color(0xFF8C7BFF)
+}
+
+/** The stage bar and legend's order, from the start: deep, light, REM, awake. */
+private val W1StageOrder = listOf(
+    org.openstrap.app.data.db.SleepStage.DEEP, org.openstrap.app.data.db.SleepStage.LIGHT,
+    org.openstrap.app.data.db.SleepStage.REM, org.openstrap.app.data.db.SleepStage.AWAKE,
+)
+
+/** A night that met your need, in the good green Today's vitals use. */
+private val MetNeed = Color(0xFF3DDC84)
+
+private val W1Figure: TextStyle get() = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, textDirection = TextDirection.Ltr)
+
+/** A W1 solid card with 18 dp inside, tappable when [onClick] is given. */
+@Composable
+private fun W1Card(onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().ringCard().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(18.dp),
+        content = content,
+    )
+}
+
+/** A card's bold title and its small muted note on one row. */
+@Composable
+private fun W1TitleRow(title: String, note: String?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), color = AppColors.ink, style = GlowType.body.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+        if (note != null) Text(note, color = AppColors.muted, style = GlowType.caption.copy(fontSize = 12.sp), maxLines = 1)
+    }
+}
+
+/** The score in a 160 dp sleep-violet dial with its word, and beside it time asleep against your need, then efficiency. */
+@Composable
+private fun SleepDialHeader(score: Int?, asleep: Long, needMinutes: Int, efficiency: Int?, woke: String?, onOpen: () -> Unit) {
+    val hue = AppColors.readable(RingColors.Sleep)
+    val track = AppColors.ink.copy(alpha = 0.1f)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Box(Modifier.size(160.dp).clip(CircleShape).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = 12.dp.toPx()
+                val arc = Size(size.width - w, size.height - w)
+                val tl = Offset(w / 2, w / 2)
+                drawArc(track, 0f, 360f, false, tl, arc, style = Stroke(w))
+                val sweep = 360f * ((score ?: 0) / 100f).coerceIn(0f, 1f)
+                if (sweep > 0f) drawArc(hue, -90f, sweep, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(score?.toString() ?: "–", color = AppColors.ink, maxLines = 1, style = W1Figure.copy(fontSize = 44.sp, lineHeight = 48.sp))
+                if (score != null) Text(
+                    TabCopy.sleepScoreLine(score), Modifier.padding(top = 4.dp), color = hue, maxLines = 1, style = GlowType.caption.copy(fontSize = 12.sp),
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            HeaderStat(
+                stringResource(R.string.glow_sleep_w1_duration), clockDuration(asleep),
+                stringResource(R.string.glow_sleep_w1_need, clockDuration(needMinutes * 60L)),
+            )
+            if (efficiency != null) {
+                RingDivider()
+                HeaderStat(stringResource(R.string.glow_sleep_w1_efficiency), "$efficiency%", woke)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderStat(label: String, value: String, note: String?) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(label, color = AppColors.muted, style = GlowType.caption.copy(fontSize = 12.sp), maxLines = 1)
+        Text(value, Modifier.padding(top = 2.dp), color = AppColors.ink, maxLines = 1, style = W1Figure.copy(fontSize = 22.sp, lineHeight = 26.sp))
+        if (note != null) Text(note, Modifier.padding(top = 2.dp), color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+    }
+}
+
+/** Sleep stages: the hypnogram on four lanes with its time axis, then the night's time in each stage as one bar, and the legend. */
+@Composable
+private fun StagesCard(state: DayUiState, session: org.openstrap.app.data.db.SleepSession) {
+    val spans = state.sleepStages
+    val byStage = state.sleepBreakdown?.byStage ?: spans.groupBy { it.stage }.mapValues { (_, v) -> v.sumOf { it.end - it.start } }
+    val totals = W1StageOrder.mapNotNull { st -> (byStage[st] ?: 0L).takeIf { it >= 60 }?.let { st to it } }
+    W1Card {
+        W1TitleRow(stringResource(R.string.glow_sleep_w1_stages_title), stringResource(R.string.glow_sleep_w1_times, clock(session.start), clock(session.end)))
+        if (spans.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Ltr { W1Hypnogram(spans) }
+        }
+        if (totals.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                totals.forEach { (stage, seconds) ->
+                    val c = w1StageColor(stage)
+                    BoxWithConstraints(
+                        Modifier.weight(seconds.toFloat()).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(c).padding(horizontal = 7.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        // The time inside only when it fits.
+                        if (maxWidth >= 30.dp) Text(
+                            clockDuration(seconds), color = if (c.luminance() > 0.5f) OnHueInk else Color.White, maxLines = 1,
+                            style = W1Figure.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                totals.forEach { (stage, _) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(w1StageColor(stage)))
+                        Spacer(Modifier.width(5.dp))
+                        Text(SLEEP_NAMES[stage].orEmpty(), color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The night on four lanes, awake at the top to deep at the foot: each stage a rounded block in its colour, thin
+ * connectors between lanes, recessive lane lines, then bedtime, every other hour and waking under it. Left to right.
+ */
+@Composable
+private fun W1Hypnogram(spans: List<StageSpan>) {
+    val stages = remember(spans) { sleepHypnogramStages(spans).sortedBy { it.from } }
+    val start = spans.minOf { it.start }
+    val end = spans.maxOf { it.end }.coerceAtLeast(start + 1)
+    val zone = ZoneId.systemDefault()
+    // Every other whole hour inside the night, as fractions of it, with the hour on the phone's clock.
+    val ticks = remember(start, end) {
+        var t = Instant.ofEpochSecond(start).atZone(zone).truncatedTo(java.time.temporal.ChronoUnit.HOURS).plusHours(1)
+        buildList {
+            while (t.toEpochSecond() < end) {
+                val h = t.hour
+                val shown = if (org.openstrap.app.presentation.ClockSetting.use24Hour) h else (h + 11) % 12 + 1
+                add((t.toEpochSecond() - start).toFloat() / (end - start) to org.openstrap.app.presentation.dotFormat("%d", shown))
+                t = t.plusHours(2)
+            }
+        }
+    }
+    val edges = clock(start) to clock(end)
+    val measurer = rememberTextMeasurer()
+    val axis = GlowType.caption.copy(color = AppColors.muted, fontFamily = NumberFamily, textDirection = TextDirection.Ltr)
+    val grid = AppColors.ink.copy(alpha = 0.06f)
+    val connector = AppColors.ink.copy(alpha = 0.22f)
+    val rows = DayViewModel.SLEEP_STAGE_ROWS
+    val rowColor = (0 until rows.size).map { row -> w1StageColor(rows.entries.first { it.value == row }.key) }
+    val resources = LocalResources.current
+    val described = remember(spans) {
+        stages.joinToString("; ") { st ->
+            val mins = (((end - start) * (st.to - st.from)) / 60).toInt().coerceAtLeast(1)
+            val name = SLEEP_NAMES[rows.entries.firstOrNull { it.value == st.row }?.key ?: 0].orEmpty()
+            resources.getString(
+                R.string.glow_sleep_stage_span, name,
+                Ranges.of(clock(start + ((end - start) * st.from).toLong()), clock(start + ((end - start) * st.to).toLong())), mins,
+            )
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = described }) {
+        val axisH = 20.dp.toPx()
+        val plotH = size.height - axisH
+        val lane = plotH / rows.size
+        val inset = 5.dp.toPx()
+        fun x(f: Float) = f.coerceIn(0f, 1f) * size.width
+        fun mid(row: Int) = lane * row + lane / 2
+        for (row in 0 until rows.size) drawLine(grid, Offset(0f, mid(row)), Offset(size.width, mid(row)), 1.dp.toPx())
+        stages.zipWithNext { a, b ->
+            if (a.row != b.row) drawLine(connector, Offset(x(a.to), mid(a.row)), Offset(x(a.to), mid(b.row)), 1.dp.toPx())
+        }
+        stages.forEach { s ->
+            val left = x(s.from)
+            val w = (x(s.to) - left - 1.dp.toPx()).coerceAtLeast(3.dp.toPx())
+            drawRoundRect(rowColor[s.row], Offset(left, lane * s.row + inset), Size(w, lane - 2 * inset), CornerRadius(4.dp.toPx()))
+        }
+        val y = plotH + 4.dp.toPx()
+        val first = measurer.measure(edges.first, axis)
+        val last = measurer.measure(edges.second, axis)
+        drawText(first, topLeft = Offset(0f, y))
+        drawText(last, topLeft = Offset(size.width - last.size.width, y))
+        val gap = 8.dp.toPx()
+        ticks.forEach { (f, label) ->
+            val t = measurer.measure(label, axis)
+            val left = x(f) - t.size.width / 2
+            // An hour too close to bedtime or waking gives way to them.
+            if (left > first.size.width + gap && left + t.size.width < size.width - last.size.width - gap) drawText(t, topLeft = Offset(left, y))
+        }
+    }
+}
+
+/** Where the score came from: duration, continuity and regularity, each its weight, figure, meter and reason. */
+@Composable
+private fun ScorePartsCard(r: org.openstrap.app.data.SleepScore.Result, onOpen: () -> Unit) {
+    val score = org.openstrap.app.data.SleepScore
+    W1Card(onClick = onOpen) {
+        W1TitleRow(stringResource(R.string.glow_sleep_w1_parts_title), stringResource(R.string.glow_sleep_w1_parts_note))
+        Spacer(Modifier.height(6.dp))
+        RingDivider()
+        ScorePart(
+            stringResource(R.string.glow_sleep_w1_duration), score.DURATION_WEIGHT, r.duration,
+            stringResource(R.string.glow_sleep_w1_duration_reason, clockDuration(r.asleepMinutes * 60L), clockDuration(r.needMinutes * 60L)),
+        )
+        RingDivider()
+        ScorePart(
+            stringResource(R.string.glow_sleep_w1_continuity), score.CONTINUITY_WEIGHT, r.continuity,
+            r.wasoMinutes.let { waso ->
+                val woke = r.awakenings
+                when {
+                    waso == null -> stringResource(R.string.glow_sleep_w1_needs_stages)
+                    woke == null -> stringResource(R.string.glow_sleep_w1_waso, waso)
+                    else -> stringResource(R.string.glow_sleep_w1_waso_awakenings, waso, score.AWAKENING_MIN_MINUTES, woke)
+                }
+            },
+        )
+        RingDivider()
+        ScorePart(
+            stringResource(R.string.glow_sleep_w1_regularity), score.REGULARITY_WEIGHT, r.regularity,
+            r.midpointShiftMinutes?.let { stringResource(R.string.glow_sleep_w1_midpoint, it) }
+                ?: stringResource(R.string.glow_sleep_w1_needs_nights, score.REGULARITY_MIN_NIGHTS),
+        )
+    }
+}
+
+@Composable
+private fun ScorePart(name: String, weight: Float, value: Float?, reason: String) {
+    val hue = AppColors.readable(RingColors.Sleep)
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                buildAnnotatedString {
+                    append(name)
+                    withStyle(SpanStyle(color = AppColors.muted, fontSize = 12.sp)) { append(" · ${(weight * 100).roundToInt()}%") }
+                },
+                Modifier.weight(1f), color = AppColors.ink, style = GlowType.body, maxLines = 1,
+            )
+            Text(value?.roundToInt()?.toString() ?: "–", color = AppColors.ink, maxLines = 1, style = W1Figure.copy(fontSize = 17.sp))
+        }
+        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(AppColors.ink.copy(alpha = 0.1f))) {
+            if (value != null) Box(Modifier.fillMaxWidth((value / 100f).coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(hue))
+        }
+        Text(reason, Modifier.padding(top = 6.dp), color = AppColors.muted, style = GlowType.caption)
+    }
+}
+
+/**
+ * The last seven nights' time asleep as columns against your need (the dashed line), nights that met it in green and
+ * last night at full strength, oldest on the left; then the sleep balance, the average nightly shortfall behind
+ * Readiness' Sleep balance. Nothing when none of the nights has sleep.
+ */
+@Composable
+private fun NightsCard(state: DayUiState, needMinutes: Int, rec: org.openstrap.app.data.RecoveryResult?) {
+    val week = state.nights.takeLast(SleepHistory.WEEK_NIGHTS)
+    if (week.none { it.session != null }) return
+    // Sleep balance scores 100 less SLEEP_DEBT_POINTS_PER_HOUR an hour of average shortfall: read back to minutes a night.
+    val shortfall = rec?.readiness?.contributors?.firstOrNull { it.factor == org.openstrap.app.data.Recovery.Factor.SleepBalance }
+        ?.let { ((100 - it.score) * 60f / org.openstrap.app.data.Recovery.SLEEP_DEBT_POINTS_PER_HOUR).roundToInt().coerceAtLeast(0) }
+    Spacer(Modifier.height(12.dp))
+    W1Card {
+        W1TitleRow(stringResource(R.string.glow_sleep_w1_nights_title), stringResource(R.string.glow_sleep_w1_need_line, clockDuration(needMinutes * 60L)))
+        Spacer(Modifier.height(12.dp))
+        Ltr { NightColumns(week, needMinutes * 60L, state.date == LocalDate.now()) }
+        if (shortfall != null) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.glow_sleep_w1_balance), Modifier.weight(1f), color = AppColors.muted, style = GlowType.caption.copy(fontSize = 12.sp))
+                Text(if (shortfall > 0) "−$shortfall" else "0", color = AppColors.ink, maxLines = 1, style = W1Figure.copy(fontSize = 17.sp))
+                Text(" " + stringResource(R.string.glow_sleep_w1_per_night), color = AppColors.muted, style = GlowType.caption.copy(fontSize = 12.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NightColumns(week: List<SleepNight>, needSeconds: Long, lastIsToday: Boolean) {
+    val measurer = rememberTextMeasurer()
+    val ink = AppColors.ink
+    val muted = AppColors.muted
+    val faint = AppColors.ink.copy(alpha = 0.35f)
+    val base = AppColors.ink.copy(alpha = 0.1f)
+    val sleepHue = AppColors.readable(RingColors.Sleep)
+    val metHue = AppColors.readable(MetNeed)
+    val figure = GlowType.caption.copy(fontFamily = NumberFamily, fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Ltr)
+    val day = GlowType.caption
+    val labels = week.mapIndexed { i, n ->
+        if (i == week.lastIndex && lastIsToday) org.openstrap.app.presentation.DayWords.TODAY
+        else org.openstrap.app.presentation.DayWords.weekdayShort(n.date)
+    }
+    Canvas(Modifier.fillMaxWidth().height(140.dp)) {
+        val n = week.size
+        val labelH = 20.dp.toPx()
+        val baseY = size.height - labelH
+        val room = 18.dp.toPx()
+        val top = maxOf(week.maxOf { it.asleepSeconds ?: 0L }, needSeconds).coerceAtLeast(1L)
+        fun y(s: Long) = baseY - (baseY - room) * s / top.toFloat()
+        val slot = size.width / n
+        val bw = minOf(24.dp.toPx(), slot * 0.6f)
+        val r = 4.dp.toPx()
+        val tops = week.mapIndexed { i, night ->
+            val cx = slot * (i + 0.5f)
+            val last = i == n - 1
+            val s = night.asleepSeconds?.takeIf { it > 0 }
+            if (s == null) {
+                drawCircle(faint, 2.5.dp.toPx(), Offset(cx, baseY - 4.dp.toPx()))
+                null
+            } else {
+                val t = y(s)
+                val c = (if (s >= needSeconds) metHue else sleepHue).copy(alpha = if (last) 1f else 0.55f)
+                drawPath(
+                    Path().apply {
+                        addRoundRect(RoundRect(Rect(cx - bw / 2, t, cx + bw / 2, baseY), topLeft = CornerRadius(r), topRight = CornerRadius(r)))
+                    },
+                    c,
+                )
+                Triple(cx, t, s)
+            }
+        }
+        drawLine(
+            muted, Offset(0f, y(needSeconds)), Offset(size.width, y(needSeconds)), 1.5.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+        )
+        drawLine(base, Offset(0f, baseY), Offset(size.width, baseY), 1.dp.toPx())
+        week.indices.forEach { i ->
+            val last = i == n - 1
+            val cx = slot * (i + 0.5f)
+            val d = measurer.measure(labels[i], day.copy(color = if (last) ink else faint), maxLines = 1)
+            drawText(d, topLeft = Offset(cx - d.size.width / 2, baseY + 4.dp.toPx()))
+            tops[i]?.let { (x, t, s) ->
+                val l = measurer.measure(clockDuration(s), figure.copy(color = if (last) ink else muted))
+                drawText(l, topLeft = Offset(x - l.size.width / 2, (t - l.size.height - 2.dp.toPx()).coerceAtLeast(0f)))
+            }
+        }
+    }
 }

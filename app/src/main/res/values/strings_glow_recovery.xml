@@ -93,4 +93,22 @@
     <string name="glow_recovery_no_sleep">No sleep recorded</string>
     <!-- The Last night row's word beside the time asleep. One word. -->
     <string name="glow_recovery_asleep">Asleep</string>
+    <!-- Title of the Recovery tab's card of what raised or lowered the score, each against your normal. -->
+    <string name="glow_recovery_drivers_title">What shaped your Recovery</string>
+    <!-- Heart rate variability, written out: a header figure's name and the title of its 30-night card. -->
+    <string name="glow_recovery_hrv_title">Heart rate variability</string>
+    <!-- Under a header figure: your normal. The value is the figure, e.g. 52. -->
+    <string name="glow_recovery_your_normal">Normal <xliff:g id="value" example="52">%1$s</xliff:g></string>
+    <!-- The note on the HRV card's title row: what the line covers. -->
+    <string name="glow_recovery_last_30_nights">Last 30 nights</string>
+    <!-- Under the HRV line: what the shaded band behind it is. -->
+    <string name="glow_recovery_band_note">Band: your normal range</string>
+    <!-- Under the HRV line, before the last night's value. One or two words. -->
+    <string name="glow_recovery_tonight">Last night</string>
+    <!-- The note on the 7-day card's title row: the week's average Recovery. -->
+    <string name="glow_recovery_week_avg">Average <xliff:g id="percent" example="66">%1$d</xliff:g>%%</string>
+    <!-- Under today's column in the 7-day card. One short word. -->
+    <string name="glow_recovery_today_short">Today</string>
+    <!-- A chart card with too few nights to draw yet. -->
+    <string name="glow_recovery_chart_waiting">Fills in after a few nights</string>
 </resources>

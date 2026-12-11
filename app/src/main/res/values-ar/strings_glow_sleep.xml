@@ -35,4 +35,23 @@
     <string name="glow_sleep_no_naps_that_day">لم تُسجَّل قيلولات ذلك اليوم.</string>
     <string name="glow_sleep_use_strap_times">استخدم أوقات السترب</string>
     <string name="glow_sleep_naps_none">لا شيء ذلك اليوم</string>
+    <string name="glow_sleep_w1_duration">المدة</string>
+    <string name="glow_sleep_w1_need">حاجتك ⁨%1$s⁩</string>
+    <string name="glow_sleep_w1_efficiency">الكفاءة</string>
+    <string name="glow_sleep_w1_stages_title">مراحل النوم</string>
+    <string name="glow_sleep_w1_times">⁨%1$s⁩ ← ⁨%2$s⁩</string>
+    <string name="glow_sleep_w1_parts_title">من وين جات النتيجة</string>
+    <string name="glow_sleep_w1_parts_note">من 100</string>
+    <string name="glow_sleep_w1_continuity">الاستمرار</string>
+    <string name="glow_sleep_w1_regularity">الانتظام</string>
+    <string name="glow_sleep_w1_duration_reason">⁨%1$s⁩ من حاجتك ⁨%2$s⁩</string>
+    <string name="glow_sleep_w1_waso">صحيت ⁨%1$d⁩ د بعد ما نمت</string>
+    <string name="glow_sleep_w1_waso_awakenings">صحيت ⁨%1$d⁩ د بعد ما نمت · صحوات أطول من ⁨%2$d⁩ د: ⁨%3$d⁩</string>
+    <string name="glow_sleep_w1_needs_stages">يحتاج مراحل النوم</string>
+    <string name="glow_sleep_w1_midpoint">منتصف نومك يبعد ⁨%1$d⁩ د عن معدّلك</string>
+    <string name="glow_sleep_w1_needs_nights">يحتاج ⁨%1$d⁩ ليالٍ سابقة</string>
+    <string name="glow_sleep_w1_nights_title">آخر 7 ليالي</string>
+    <string name="glow_sleep_w1_need_line">الخط: حاجتك ⁨%1$s⁩</string>
+    <string name="glow_sleep_w1_balance">رصيد النوم</string>
+    <string name="glow_sleep_w1_per_night">د بالليلة</string>
 </resources>

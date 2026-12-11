@@ -44,4 +44,13 @@
     <string name="glow_recovery_last_night">الليلة الماضية</string>
     <string name="glow_recovery_no_sleep">لم يُسجَّل نوم</string>
     <string name="glow_recovery_asleep">نائم</string>
+    <string name="glow_recovery_drivers_title">وش أثّر على استشفائك</string>
+    <string name="glow_recovery_hrv_title">تقلّب النبض</string>
+    <string name="glow_recovery_your_normal">معدّلك ⁨%1$s⁩</string>
+    <string name="glow_recovery_last_30_nights">آخر 30 ليلة</string>
+    <string name="glow_recovery_band_note">الشريط: نطاقك المعتاد</string>
+    <string name="glow_recovery_tonight">الليلة</string>
+    <string name="glow_recovery_week_avg">معدّلك ⁨%1$d%%⁩</string>
+    <string name="glow_recovery_today_short">اليوم</string>
+    <string name="glow_recovery_chart_waiting">يكتمل بعد بضع ليالٍ</string>
 </resources>
