@@ -2,6 +2,7 @@ package org.openstrap.app.widget
 
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -11,6 +12,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.background
@@ -29,6 +31,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.unit.ColorProvider
 import org.openstrap.app.MainActivity
+import org.openstrap.app.R
+import org.openstrap.app.i18n.Strings
 import org.openstrap.app.data.WidgetKind
 import org.openstrap.app.ui.glow.draw.drawGhostLine
 import org.openstrap.app.ui.glow.draw.drawStageStrip
@@ -110,8 +114,10 @@ private fun MomentContent(m: MomentWidgetModel) {
     ) { f ->
         when (f.bucket) {
             WidgetSizes.Small -> SmallContent(m, f)
-            WidgetSizes.Wide -> WideContent(m, MomentLayout.wide(m, f.contentWidth, f.contentHeight, f.fontScale, f.status), f)
-            else -> WideContent(m, MomentLayout.large(m, f.contentWidth, f.contentHeight, f.fontScale, f.status), f)
+            WidgetSizes.Wide -> if (m.recording == null && m.meters != null) FlatContent(m, m.meters, f)
+            else WideContent(m, MomentLayout.wide(m, f.contentWidth, f.contentHeight, f.fontScale, f.status), f)
+            else -> if (m.recording == null && m.meters != null) FlatContent(m, m.meters, f)
+            else WideContent(m, MomentLayout.large(m, f.contentWidth, f.contentHeight, f.fontScale, f.status), f)
         }
     }
 }
@@ -173,6 +179,128 @@ private fun ColumnScope.WideContent(m: MomentWidgetModel, fit: MomentLayout.Fit,
     Spacer(GlanceModifier.height(edge.dp))
 }
 
+/**
+ * Wide and Large in the flat look (the owner's WG2 mockup): the moment's name as the headline with one muted line of
+ * its advice under it and the day and the clock at the end, then three meters, Sleep, Recovery and Energy, each a
+ * label, an 8 dp bar in its hue and the value. The Large adds the moment's chart under them when there's room. Short
+ * of room the advice goes first.
+ */
+@Composable
+private fun ColumnScope.FlatContent(m: MomentWidgetModel, meters: MomentMeters, f: WidgetFrame) {
+    val context = LocalContext.current
+    val w = f.flatWidth
+    val status = f.status
+    val endW = if (status != null) StatusButton.SIZE_DP else fontWidth(context, m.day.orEmpty(), Flat.LINE_SP) + 36f
+    val textW = (w - endW - 8f).coerceAtLeast(w * 0.5f)
+    val headH = fontLine(context, HEADLINE_SP, strong = true)
+    val adviceH = fontLine(context, ADVICE_SP)
+    val rowH = maxOf(fontLine(context, Flat.ROW_SP), FlatNumeral.height(METER_VALUE_SP))
+    val metersH = 3 * rowH + 2 * METER_GAP_DP
+    val advice = (m.sentences + listOfNotNull(m.waiting)).let { all -> all.firstOrNull { fontWidth(context, it, ADVICE_SP) <= textW } ?: all.lastOrNull() }
+    val showAdvice = advice != null && maxOf(headH + 4f + adviceH, if (status != null) StatusButton.SIZE_DP else 0f) + 8f + metersH <= f.flatHeight + 0.5f
+    val topH = maxOf(headH + (if (showAdvice) 4f + adviceH else 0f), if (status != null) StatusButton.SIZE_DP else 0f)
+    val chartH = if (f.bucket == WidgetSizes.Large && m.chart != null) {
+        (f.flatHeight - topH - metersH - 2 * 14f - MomentLayout.CHART_LABEL_GAP_DP - WidgetText.line(WidgetText.CAPTION_SP, f.fontScale))
+            .coerceAtMost(72f).takeIf { it >= 32f } ?: 0f
+    } else 0f
+    if (status != null) f.spot.put(0f, status)
+    val head: @Composable () -> Unit = {
+        Column(GlanceModifier.width(textW.dp), horizontalAlignment = if (WidgetRtl) Alignment.End else Alignment.Start) {
+            FontText(m.name, HEADLINE_SP, Flat.Ink, strong = true, maxWidthDp = textW)
+            if (showAdvice && advice != null) {
+                Spacer(GlanceModifier.height(4.dp))
+                FontText(advice, ADVICE_SP, Flat.Muted, maxWidthDp = textW)
+            }
+        }
+    }
+    val end: @Composable () -> Unit = {
+        if (status != null) StatusButtonView(status, f) else Clock(m.day)
+    }
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        if (WidgetRtl) { end(); Spacer(GlanceModifier.defaultWeight()); head() }
+        else { head(); Spacer(GlanceModifier.defaultWeight()); end() }
+    }
+    Spacer(GlanceModifier.defaultWeight())
+    Column(GlanceModifier.fillMaxWidth()) {
+        val labels = listOf(
+            Triple(Strings.app.get(R.string.widget_sleep_name), meters.sleep, Flat.Sleep) to meters.sleep?.toString(),
+            Triple(Strings.app.get(R.string.widget_recovery_name), meters.recovery, Flat.Recovery) to meters.recovery?.let { "$it%" },
+            Triple(Strings.app.get(R.string.widget_energy_name), meters.energy, Flat.Energy) to meters.energy?.toString(),
+        )
+        labels.forEachIndexed { i, (meter, value) ->
+            if (i > 0) Spacer(GlanceModifier.height(METER_GAP_DP.dp))
+            MeterRow(meter.first, meter.second, meter.third, value ?: NO_VALUE, rowH, f)
+        }
+    }
+    if (chartH > 0f) m.chart?.let {
+        Spacer(GlanceModifier.defaultWeight())
+        Chart(it, chartH, f)
+    }
+}
+
+/** A meter: its label, the bar ([value] of 100 in [hue] on the track), the [text] bold at the end. */
+@Composable
+private fun MeterRow(label: String, value: Int?, hue: Color, text: String, rowH: Float, f: WidgetFrame) {
+    val context = LocalContext.current
+    val track = (f.flatDrawWidth - METER_LABEL_DP - METER_VALUE_DP - 2 * METER_SIDE_GAP_DP).coerceAtLeast(8f)
+    val bar = ImageProvider(meterBitmap(track, METER_BAR_DP, (value ?: 0).coerceIn(0, 100) / 100f, hue, f.density))
+    val fit = FlatNumeral.measure(context, text, null, METER_VALUE_SP, METER_VALUE_DP)
+    val labelView: @Composable () -> Unit = {
+        Box(GlanceModifier.width(METER_LABEL_DP.dp), contentAlignment = if (WidgetRtl) Alignment.CenterEnd else Alignment.CenterStart) {
+            FontText(label, Flat.ROW_SP, Flat.Label, maxWidthDp = METER_LABEL_DP)
+        }
+    }
+    val valueView: @Composable () -> Unit = {
+        Box(GlanceModifier.width(METER_VALUE_DP.dp), contentAlignment = if (WidgetRtl) Alignment.CenterStart else Alignment.CenterEnd) {
+            FlatNumber(text, null, fit, f.density, "$label $text")
+        }
+    }
+    Row(GlanceModifier.fillMaxWidth().height(rowH.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (WidgetRtl) {
+            valueView()
+            Spacer(GlanceModifier.width(METER_SIDE_GAP_DP.dp))
+            Image(bar, null, GlanceModifier.defaultWeight().height(METER_BAR_DP.dp), contentScale = ContentScale.FillBounds)
+            Spacer(GlanceModifier.width(METER_SIDE_GAP_DP.dp))
+            labelView()
+        } else {
+            labelView()
+            Spacer(GlanceModifier.width(METER_SIDE_GAP_DP.dp))
+            Image(bar, null, GlanceModifier.defaultWeight().height(METER_BAR_DP.dp), contentScale = ContentScale.FillBounds)
+            Spacer(GlanceModifier.width(METER_SIDE_GAP_DP.dp))
+            valueView()
+        }
+    }
+}
+
+/** The day's name and the live clock beside it, muted. */
+@Composable
+private fun Clock(day: String?) {
+    val context = LocalContext.current
+    val clock: @Composable () -> Unit = { AndroidRemoteViews(RemoteViews(context.packageName, R.layout.widget_clock)) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (WidgetRtl) {
+            clock()
+            day?.let { Spacer(GlanceModifier.width(4.dp)); FontText(it, Flat.LINE_SP, Flat.Muted) }
+        } else {
+            day?.let { FontText(it, Flat.LINE_SP, Flat.Muted); Spacer(GlanceModifier.width(4.dp)) }
+            clock()
+        }
+    }
+}
+
+/** The headline and its advice, sp; a meter's label and value columns, its bar, the gaps, dp. */
+private const val HEADLINE_SP = 16f
+private const val ADVICE_SP = 11.5f
+private const val METER_LABEL_DP = 62f
+private const val METER_VALUE_DP = 38f
+private const val METER_SIDE_GAP_DP = 10f
+private const val METER_BAR_DP = 8f
+private const val METER_GAP_DP = 10f
+private const val METER_VALUE_SP = 14f
+
+/** A meter's value while there's none. */
+private const val NO_VALUE = "–"
+
 @Composable
 private fun Name(name: MomentLayout.Line) = Text(name.text, style = NameStyle.copy(fontSize = name.sp.sp), maxLines = 1)
 
@@ -216,7 +344,7 @@ private fun Play(m: MomentWidgetModel, f: WidgetFrame) {
 /** The chart [height] dp high across the content, its times under it as Captions. */
 @Composable
 private fun Chart(chart: MomentChart, height: Float, f: WidgetFrame) {
-    val w = f.drawContentWidth * f.density
+    val w = f.flatDrawWidth * f.density
     val h = height * f.density
     val bitmap = renderToBitmap(w, h) { c ->
         when (chart.kind) {

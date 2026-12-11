@@ -79,4 +79,13 @@
     <string name="system_widget_energy_at_start">في البداية ⁨%1$d⁩</string>
     <string name="system_widget_energy_recharged">امتلأت</string>
     <string name="system_widget_energy_drained">استُهلكت</string>
+    <string name="system_widget_flat_hrv">تقلّب</string>
+    <string name="system_widget_flat_resting">راحة</string>
+    <string name="system_widget_flat_need">حاجتك</string>
+    <string name="system_widget_flat_bed_wake">⁨%1$s⁩ ← ⁨%2$s⁩</string>
+    <string name="system_widget_flat_woke_at">صحيت على</string>
+    <string name="system_widget_flat_started_at">بدأت على</string>
+    <string name="system_widget_flat_down">نزلت</string>
+    <string name="system_widget_flat_up">زادت</string>
+    <string name="system_widget_flat_of_goal">من ⁨%1$s⁩</string>
 </resources>

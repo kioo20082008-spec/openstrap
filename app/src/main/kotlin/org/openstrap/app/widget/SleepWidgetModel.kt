@@ -16,6 +16,10 @@ import org.openstrap.app.ui.glow.draw.stageTotals
 import java.time.LocalDate
 import java.time.ZoneId
 import org.openstrap.app.presentation.Units
+import org.openstrap.app.presentation.ClockSetting
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * One night as the Sleep tab's hero reads it: the night's main sleep, its
@@ -86,6 +90,16 @@ data class SleepWidgetModel(
     val waiting: String?,
     /** Time asleep alone, "8 h 11", for the fill look's line under the title and the summary. */
     val asleepTime: String? = null,
+    /** The flat look's hypnogram: the night's stages from [nightFrom] to [nightTo] (epoch seconds). */
+    val spans: List<StageSpan> = emptyList(),
+    val nightFrom: Long = 0L,
+    val nightTo: Long = 0L,
+    /** Time asleep as a clock, "7:51", Western digits: the flat look's big number. */
+    val asleepClock: String? = null,
+    /** Your sleep need as a clock, "8:30"; null when it isn't known. */
+    val need: String? = null,
+    /** Bedtime to waking, "3:02 ← 11:04" in Arabic, without AM or PM. */
+    val bedWake: String? = null,
 ) {
     /** What TalkBack reads for the dotted number: "Sleep score 82, good". */
     val scoreDescription: String?
@@ -112,9 +126,10 @@ data class SleepWidgetModel(
         fun from(
             today: SleepWidgetNight?, yesterday: SleepWidgetNight?, firstNight: Boolean, napsToday: Boolean,
             zone: ZoneId = ZoneId.systemDefault(), deleted: Boolean = false, strings: Strings = Strings.app,
+            needMinutes: Int? = null,
         ): SleepWidgetModel {
-            today?.let { return night(it, stale = false, zone, strings) }
-            yesterday?.let { return night(it, stale = true, zone, strings) }
+            today?.let { return night(it, stale = false, zone, strings, needMinutes) }
+            yesterday?.let { return night(it, stale = true, zone, strings, needMinutes) }
             val line = if (firstNight) AFTER_FIRST_NIGHT else TabCopy.noNight(napsToday, isToday = true, deleted = deleted)
             val title = strings.get(R.string.system_widget_sleep_title)
             return SleepWidgetModel(
@@ -130,7 +145,14 @@ data class SleepWidgetModel(
             }
         }
 
-        private fun night(n: SleepWidgetNight, stale: Boolean, zone: ZoneId, strings: Strings): SleepWidgetModel {
+        /** [seconds] as a clock, "7:51", Western digits. */
+        fun clock(seconds: Long): String = String.format(Locale.ROOT, "%d:%02d", seconds / 3600, seconds % 3600 / 60)
+
+        /** [epoch] as a time of day without AM or PM, "3:02" or "23:04" as the phone's clock has it, Western digits. */
+        fun timeOfDay(epoch: Long, zone: ZoneId): String =
+            Instant.ofEpochSecond(epoch).atZone(zone).format(DateTimeFormatter.ofPattern(if (ClockSetting.use24Hour) "H:mm" else "h:mm", Locale.ROOT))
+
+        private fun night(n: SleepWidgetNight, stale: Boolean, zone: ZoneId, strings: Strings, needMinutes: Int? = null): SleepWidgetModel {
             val s = n.session
             val score = s.score
             // Stage totals as text, never dots (spec 2.3): a stage under a minute leaves its segment and legend out.
@@ -151,6 +173,12 @@ data class SleepWidgetModel(
                 stages = stageRows(totals),
                 waiting = null,
                 asleepTime = Units.duration(n.asleepSeconds),
+                spans = n.stages,
+                nightFrom = s.start,
+                nightTo = s.end,
+                asleepClock = clock(n.asleepSeconds),
+                need = needMinutes?.let { clock(it * 60L) },
+                bedWake = strings.format(R.string.system_widget_flat_bed_wake, timeOfDay(s.start, zone), timeOfDay(s.end, zone)),
             )
         }
     }

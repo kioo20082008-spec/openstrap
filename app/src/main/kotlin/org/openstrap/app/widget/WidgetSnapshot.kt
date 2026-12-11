@@ -97,6 +97,8 @@ class SleepRead(
     val firstNight: Boolean,
     val napsToday: Boolean,
     val deleted: Boolean,
+    /** Your sleep need, minutes, as Recovery has it ([RecoveryResult.sleepNeed]); null when Recovery wasn't read. */
+    val needMinutes: Int? = null,
 )
 
 /**
@@ -155,7 +157,7 @@ class WidgetSnapshot(
             start = if (WidgetKind.Start in kinds) start() else null,
             recovery = profile?.takeIf { WidgetKind.Recovery in kinds || WidgetKind.Summary in kinds }?.let { recovery(today, rec, it) },
             sleep = span?.takeIf { WidgetKind.Sleep in kinds || WidgetKind.Summary in kinds }?.let { s ->
-                catching { sleep(s.getOrThrow(), today, zone, rec?.sleepScores.orEmpty()) }.onFailure { logUnread("sleep for $today", it) }
+                catching { sleep(s.getOrThrow(), today, zone, rec?.sleepScores.orEmpty(), rec?.sleepNeed) }.onFailure { logUnread("sleep for $today", it) }
             },
             momentWidget = if (WidgetKind.Moment in kinds) catching { momentWidget(reads) } else null,
             // Today's Recovery is read once for every widget that shows it: Energy is its Charge.
@@ -255,7 +257,7 @@ class WidgetSnapshot(
      * the week's other nights from [SleepHistory.mainSleeps] over the tab's nights), and yesterday's while this
      * morning's isn't synced.
      */
-    private suspend fun sleep(sessions: List<SleepSession>, today: LocalDate, zone: ZoneId, scores: Map<LocalDate, Int>): SleepRead {
+    private suspend fun sleep(sessions: List<SleepSession>, today: LocalDate, zone: ZoneId, scores: Map<LocalDate, Int>, need: Int? = null): SleepRead {
         val nights = scored(SleepHistory.mainSleeps(sessions, zone), scores)
         suspend fun night(date: LocalDate): SleepWidgetNight? =
             SleepHistory.mainSleep(sessions, SleepHistory.endingOn(date, zone))?.let { main ->
@@ -267,7 +269,7 @@ class WidgetSnapshot(
         val yesterday = if (tonight == null && !deleted) night(today.minusDays(1)) else null
         val first = tonight == null && yesterday == null && !deleted && nights.isEmpty() && dao.latestSleepEnd().first() == null
         val naps = sessions.any { it.nap && SleepHistory.nightOf(it, zone) == today }
-        return SleepRead(tonight, yesterday, first, naps, deleted)
+        return SleepRead(tonight, yesterday, first, naps, deleted, need)
     }
 
     /**

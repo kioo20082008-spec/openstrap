@@ -266,7 +266,7 @@ class StatusSpot {
 
 /**
  * A metric widget at the size Glance lays out ([LocalSize]) in the rings theme: a flat near-black card
- * ([flatBackground]), no light, no gradient. [light], [ink], [mood] and [level] are kept for the callers and no longer
+ * ([flatCard]), no light, no gradient. [light], [ink], [mood] and [level] are kept for the callers and no longer
  * drawn. The whole widget opens [open], the content inside the padding. [bitmapExtra] is the room the content's
  * bitmaps take beside the backgrounds in the budget (spec 6.2). [sidePadding] narrower than the card's 20 dp lets a row
  * reach into the padding (Start's centred captions); [WidgetFrame]'s content sizes stay those inside the full padding.
@@ -280,18 +280,34 @@ internal fun EdgeWidget(
     content: @Composable ColumnScope.(WidgetFrame) -> Unit,
 ) = CardWidget(
     open, bitmapExtra, sidePadding, showStatus,
-    { f, corner -> flatBackground(f.drawWidth, f.drawHeight, corner, f.density, ink) }, content,
+    { f, corner -> flatCard(f.drawWidth, f.drawHeight, corner, f.density) }, content, maxCorner = Flat.CORNER_DP,
 )
 
 /**
- * Moment's widget (spec 2.2): the same flat card as [EdgeWidget] in the rings theme; [style] is kept for the caller
- * and no longer drawn.
+ * Moment's widget (spec 2.2): the flat look's card and padding ([FlatWidget]); [style] and [hue] are kept for the
+ * caller and no longer drawn.
  */
 @Composable
 internal fun GlowWidget(
     style: GlowStyle, open: Intent, bitmapExtra: Double, showStatus: Boolean = true, hue: Color = RingWidget.Energy,
     content: @Composable ColumnScope.(WidgetFrame) -> Unit,
-) = CardWidget(open, bitmapExtra, WidgetSizes.PADDING_DP, showStatus, { f, corner -> flatBackground(f.drawWidth, f.drawHeight, corner, f.density, hue) }, content)
+) = CardWidget(
+    open, bitmapExtra, Flat.SIDE_DP, showStatus, { f, corner -> flatCard(f.drawWidth, f.drawHeight, corner, f.density) }, content,
+    topPadding = Flat.TOP_DP, bottomPadding = Flat.BOTTOM_DP, statusSide = Flat.SIDE_DP, maxCorner = Flat.CORNER_DP,
+)
+
+/**
+ * A metric widget in the flat look ([FlatMetric]): the flat graphite card, the content [Flat.SIDE_DP] in from the
+ * sides and [Flat.TOP_DP] from the top and bottom, the strap's status button where the label row puts it.
+ */
+@Composable
+internal fun FlatWidget(
+    open: Intent, bitmapExtra: Double, showStatus: Boolean = true,
+    content: @Composable ColumnScope.(WidgetFrame) -> Unit,
+) = CardWidget(
+    open, bitmapExtra, Flat.SIDE_DP, showStatus, { f, corner -> flatCard(f.drawWidth, f.drawHeight, corner, f.density) }, content,
+    topPadding = Flat.TOP_DP, bottomPadding = Flat.BOTTOM_DP, statusSide = Flat.SIDE_DP, maxCorner = Flat.CORNER_DP,
+)
 
 /**
  * A widget in the «fill» look ([FillContent], [SummaryWidget]): the same card, tap and status line as [EdgeWidget], its
@@ -318,6 +334,7 @@ private fun CardWidget(
     topPadding: Float = WidgetSizes.PADDING_DP,
     bottomPadding: Float = WidgetSizes.PADDING_DP,
     statusSide: Float = WidgetSizes.PADDING_DP,
+    maxCorner: Float = WidgetSizes.CORNER_DP,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -329,7 +346,7 @@ private fun CardWidget(
     val (fitW, fitH) = WidgetSizes.fitSize(bucket, reported)
     val allPixels = WidgetSizes.all.sumOf { (it.width.value * it.height.value).toDouble() } * bitmapExtra * metrics.density * metrics.density
     val density = metrics.density * WidgetSizes.bitmapScale(allPixels.toLong(), WidgetSizes.bitmapBudget(metrics.widthPixels, metrics.heightPixels))
-    val corner = WidgetSizes.corner(systemCorner(context))
+    val corner = WidgetSizes.corner(systemCorner(context)).coerceAtMost(maxCorner)
     val status = LocalStatusLine.current.takeIf { showStatus }
     val frame = WidgetFrame(bucket, w, h, density, context.resources.configuration.fontScale, fitW, fitH, status)
     Box(

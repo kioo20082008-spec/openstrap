@@ -68,7 +68,8 @@ object WidgetSamples {
         return SleepWidgetNight.of(today, session, stages, week + (today to session))
     }
 
-    fun sleep(today: LocalDate, zone: ZoneId): SleepWidgetModel = SleepWidgetModel.from(sleepNight(today, zone), null, firstNight = false, napsToday = false, zone = zone)
+    fun sleep(today: LocalDate, zone: ZoneId): SleepWidgetModel =
+        SleepWidgetModel.from(sleepNight(today, zone), null, firstNight = false, napsToday = false, zone = zone, needMinutes = 510)
 
     /**
      * Outdoor runs the most (one of 5.2 km this week), then walks, rides, a treadmill run and strength, at [now].
@@ -89,13 +90,23 @@ object WidgetSamples {
     }
 
     /** Energy on [today]: 62 now from 84 at waking, recharged 38 and drained 60, as Moment's midday. */
-    fun energy(today: LocalDate): EnergyWidgetModel = EnergyWidgetModel.from(
-        today,
-        Recovery.ChargeDay(
-            points = emptyList(), latest = 62f, atWake = 84f, recharged = 38f,
-            drainedExercise = 30f, drainedStress = 18f, drainedLiving = 12f, highest = 92f, lowest = 54f, anchored = true,
-        ),
-    )
+    fun energy(today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): EnergyWidgetModel {
+        val midnight = today.atStartOfDay(zone).toEpochSecond()
+        // The night's sleep charging to 84 by 07:00, then the day draining to 62 by 14:00.
+        val points = (0..56).map { i ->
+            val t = midnight + i * 900L
+            val v = if (i <= 28) 46f + (84f - 46f) * i / 28 else 84f + (62f - 84f) * (i - 28) / 28
+            Recovery.ChargePoint(t, v, Recovery.State.Activity)
+        }
+        return EnergyWidgetModel.from(
+            today,
+            Recovery.ChargeDay(
+                points = points, latest = 62f, atWake = 84f, recharged = 38f,
+                drainedExercise = 30f, drainedStress = 18f, drainedLiving = 12f, highest = 92f, lowest = 54f, anchored = true,
+            ),
+            dayStart = midnight, now = midnight + 14 * 3600L,
+        )
+    }
 
     /** Midday on [today]: 62 energy left from 84 at waking, drained 60 and recharged 38, the day's heart so far. */
     fun moment(today: LocalDate, zone: ZoneId): MomentWidgetModel {

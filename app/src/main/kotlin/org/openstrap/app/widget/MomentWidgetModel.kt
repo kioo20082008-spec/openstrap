@@ -69,6 +69,9 @@ data class MomentEnergy(
     }
 }
 
+/** The flat look's meters on Moment's Wide and Large: last night's sleep score, Recovery and Energy, each 0 to 100 or none. */
+data class MomentMeters(val sleep: Int?, val recovery: Int?, val energy: Int?)
+
 /** The last finished workout: its sport and when it ended (epoch seconds). */
 data class MomentWorkout(val sportType: Int, val end: Long)
 
@@ -189,6 +192,10 @@ data class MomentWidgetModel(
      * as well as at the moment's end; null when nothing does.
      */
     val tick: Instant?,
+    /** The flat look's three meters: last night's sleep score, Recovery and Energy now; null for the debug's forced ones. */
+    val meters: MomentMeters? = null,
+    /** The day's name at the time the widget was made ("Friday"), beside the live clock. */
+    val day: String? = null,
 ) {
     /** The whole widget opens the live screen while a workout records, else Today. */
     val opensLive: Boolean get() = recording != null
@@ -221,6 +228,8 @@ data class MomentWidgetModel(
             val name = todayTitle(moment, local.toLocalDate(), sport, today = local.toLocalDate())
             val mood = momentMood(moment)
             val c = Content(input, moment, now, zone, strings)
+            val meters = MomentMeters(input.night?.session?.score, input.recovery?.value, input.energy?.now)
+            val day = local.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
             return when (lead) {
                 MomentLead.Recovery -> c.recovery(lead, name, mood)
                 MomentLead.LastNight -> c.lastNight(lead, name, mood)
@@ -229,7 +238,7 @@ data class MomentWidgetModel(
                 MomentLead.Workout -> c.during(lead, name, mood)
                 MomentLead.AfterWorkout -> c.after(lead, name, mood)
                 MomentLead.Sentence -> if (moment == Moment.Night) c.night(lead, name, mood) else c.evening(lead, name, mood)
-            }
+            }.copy(meters = meters, day = day)
         }
 
         /**

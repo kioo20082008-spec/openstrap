@@ -82,6 +82,12 @@ data class RecoveryWidgetModel(
     val figures: List<RecoveryFigure>,
     /** Seven days, the shown one last; empty when fewer than two have a score, as the Recovery tab's trend. */
     val week: List<RecoveryWeekDay>,
+    /** The flat look's line: the night's HRV (ms) and resting heart rate (bpm), whole, Western digits; null without. */
+    val hrvValue: String? = null,
+    val restingValue: String? = null,
+    /** The last seven days' scores, the shown one last, for the flat look's bars (null where there was none). */
+    val days: List<Int?> = emptyList(),
+    val dayLetters: List<String> = emptyList(),
 ) {
     /** What TalkBack reads for the dotted number: "78, Ready". */
     val scoreDescription: String?
@@ -131,6 +137,10 @@ data class RecoveryWidgetModel(
                 sentence = d.sentence ?: d.shown.line,
                 figures = figures(d, strings),
                 week = week,
+                hrvValue = d.hrv?.let { Math.round(it).toString() },
+                restingValue = d.restingHr?.let { Math.round(it).toString() },
+                days = d.week.map { it.second },
+                dayLetters = d.week.map { it.first.dayOfWeek.getDisplayName(TextStyle.NARROW, locale) },
             )
         }
 

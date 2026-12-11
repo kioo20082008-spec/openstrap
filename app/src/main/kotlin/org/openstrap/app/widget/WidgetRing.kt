@@ -11,26 +11,26 @@ import org.openstrap.app.ui.glow.draw.renderToBitmap
  * summary wear the fill look ([FillContent]).
  */
 
-/** The rings theme's widget colours. Widgets stay dark whatever the app's theme, as the mockups draw them. */
+/** The rings theme's widget colours, now the flat look's ([Flat]). Widgets stay dark whatever the app's theme. */
 internal object RingWidget {
     /** The widget's card. */
     val Page = Color(0xFF0A0A0C)
 
-    /** Tiles and the status button inside the card. */
-    val Card = Color(0xFF17171B)
+    /** Tiles and the status button inside the card: the flat look's tile. */
+    val Card = Color(0xFF1B2027)
 
     /** Secondary text. */
-    val Muted = Color(0xFFA7A7B0)
+    val Muted = Color(0xFF8A93A0)
 
     /** Dark ink, on a hue. */
     val Ink = Color(0xFF0A0A0C)
 
     /** The metric hues ([org.openstrap.app.ui.glow.RingColors]). */
-    val Energy = Color(0xFFFF5C39)
-    val Recovery = Color(0xFFC8FF3D)
-    val Sleep = Color(0xFF8B7BFF)
-    val SleepText = Color(0xFFB3A8FF)
-    val Steps = Color(0xFF3DD6FF)
+    val Energy = Color(0xFFFF6B5B)
+    val Recovery = Color(0xFFC6F432)
+    val Sleep = Color(0xFF8C7BFF)
+    val SleepText = Color(0xFFB5A9FF)
+    val Steps = Color(0xFF4FC3F7)
 
     /** The ring's stroke as a share of its diameter (the mockup's 13 in 100) and its track's alpha. */
     const val STROKE = 0.13f

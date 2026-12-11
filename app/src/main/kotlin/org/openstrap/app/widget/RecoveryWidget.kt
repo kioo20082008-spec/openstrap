@@ -4,21 +4,17 @@ import org.openstrap.app.R
 import org.openstrap.app.data.DetailRoutes
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.appwidget.GlanceAppWidget
 import org.openstrap.app.data.WidgetKind
+import androidx.compose.ui.graphics.Color
+import org.openstrap.app.i18n.Strings
 import org.openstrap.app.ui.glow.draw.GlowMood
-import org.openstrap.app.ui.glow.draw.WeekBarsLook
-import org.openstrap.app.ui.glow.draw.drawWeekBars
-import org.openstrap.app.ui.glow.draw.renderToBitmap
-import org.openstrap.app.ui.glow.draw.weekBars
 import java.time.LocalDate
 
 /**
  * The Recovery widget (widgets spec 3.4): this morning's score and word in the same spot every day, with what's
- * behind it on the Wide and the last seven days on the Large, in the fill look: lime liquid as high as the score
- * ([FillContent]). The whole widget opens the Recovery screen.
+ * behind it, in the flat look ([FlatMetric]). The whole widget opens the Recovery screen.
  */
 class RecoveryWidget : LoadingWidget<RecoveryWidget.Shown>(WidgetKind.Recovery) {
     override fun shown(data: WidgetData, context: Context): Shown = load(data)
@@ -53,49 +49,54 @@ class RecoveryWidgetReceiver : PlacedWidgetReceiver() {
 /* Layout                                                                                            */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** Recovery's hue, as the app's. */
-private val Ink = RingWidget.Recovery
-
 /**
- * The widget at the size Glance lays out, in the fill look: Recovery's card with lime liquid as high as the score,
- * the title and the word at the top, the score at the bottom end ([FillContent]). The Wide adds the note and the
- * figures at the end of the rows; the Large the last seven days under them. Any size the launcher gives lands on one
- * of the three ([WidgetSizes.bucket]).
+ * The widget at the size Glance lays out, in the flat look ([FlatMetric], the owner's WG2 mockup): the label with
+ * Recovery's dot, the score with "%" and its word in the zone's colour, "HRV 72 · Resting 52", and the last seven
+ * days as bars in their zones' colours. The Wide lays the score and the bars side by side, the Large adds the night's
+ * figures as rows. Any size the launcher gives lands on one of the three ([WidgetSizes.bucket]).
  */
 @Composable
 private fun RecoveryContent(data: RecoveryWidget.Shown) {
     val model = data.model
-    val open = openMetric(LocalContext.current, DetailRoutes.RECOVERY, model.date)
-    val level = FillLevel.percent(model.score?.toIntOrNull())
-    val lines = model.figures.map { RingLine(it.label, it.value) }
-    val week = model.week.isNotEmpty()
-    FillWidget(FillMetric.Recovery, level, open, BITMAP_EXTRA, plan = { f ->
-        if (model.score == null) null
-        else fillPlan(f, model.title, model.note, model.word, lines, if (week && f.bucket == WidgetSizes.Large) weekHeight(f) else null)
-    }) { frame, p ->
-        if (model.score == null || p == null) WaitingContent(model.title, model.waiting, frame)
-        else FillContent(FillMetric.Recovery, p, frame, model.title, level, model.score, "%", model.scoreDescription) {
-            Week(model.week, WeekBarsLook.column(model.week.size, frame.contentWidth), frame.density)
+    val context = LocalContext.current
+    val open = openMetric(context, DetailRoutes.RECOVERY, model.date)
+    FlatWidget(open, BITMAP_EXTRA) { frame ->
+        val score = model.score
+        if (score == null) {
+            FlatWaiting(RecoveryWidgetModel.TITLE, Flat.Recovery, model.waiting, frame)
+            return@FlatWidget
         }
+        val zone = Flat.zone(score.toIntOrNull() ?: 0)
+        val hero = FlatHero(score, "%", model.word, zone, recoveryLine(model), model.scoreDescription)
+        val days = model.days
+        val chart = if (days.count { it != null } < 1) null else FlatChart(
+            context.getString(R.string.system_widget_recovery_week_description), maxSmall = 44f,
+        ) { w, h, d, wide -> recoveryBars(context, w, h, d, days, days.lastIndex, model.dayLetters.takeIf { wide && it.size == days.size }) }
+        // The note ("This morning", "Yesterday") at the label row's end on the Wide and Large, and on the Small only
+        // while yesterday's score stands in.
+        val note = model.note?.takeIf { frame.bucket != WidgetSizes.Small || it == RecoveryWidgetModel.YESTERDAY }
+        FlatMetric(
+            RecoveryWidgetModel.TITLE, Flat.Recovery, note?.let { n -> FlatEnd(n) { FlatNote(n, frame) } }, hero, chart,
+            model.figures.map { FlatRowItem(it.label, it.value) }, frame,
+        )
     }
 }
 
-/** The week's height: its bars and the letters under them. */
-private fun weekHeight(f: WidgetFrame): Float = WeekBarsLook.HEIGHT_DP + 4f + WidgetText.line(WidgetText.CAPTION_SP, f.fontScale)
-
-/** The last seven days as solid bars, the day shown in Recovery's ink, each day's letter under its bar. */
-@Composable
-private fun Week(week: List<RecoveryWeekDay>, column: Float, density: Float) {
-    val width = WeekBarsLook.width(week.size, column)
-    val bars = weekBars(RecoveryLayout.barValues(week), density, column)
-    val bitmap = renderToBitmap(width * density, WeekBarsLook.HEIGHT_DP * density) { drawWeekBars(it, bars, week.indexOfFirst { d -> d.shown }, Ink) }
-    val description = LocalContext.current.getString(R.string.system_widget_recovery_week_description)
-    WeekChart(ImageProvider(bitmap), description, week.map { it.letter to it.shown }, column)
+/** "HRV 72 · Resting 52", the numbers in ink; null without either. */
+private fun recoveryLine(m: RecoveryWidgetModel): List<Pair<String, Color>>? {
+    val parts = listOfNotNull(
+        m.hrvValue?.let { Strings.app.get(R.string.system_widget_flat_hrv) to it },
+        m.restingValue?.let { Strings.app.get(R.string.system_widget_flat_resting) to it },
+    )
+    if (parts.isEmpty()) return null
+    return parts.flatMapIndexed { i, (label, value) ->
+        listOfNotNull(if (i > 0) " · " to Flat.Muted else null, "$label " to Flat.Muted, value to Flat.Ink)
+    }
 }
 
 /* ------------------------------------------------------------------------------------------------ */
 /* Bitmaps                                                                                           */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** Room for the dots and the week beside the backgrounds, in the bitmap budget. */
+/** Room for the number, the bars and the lines beside the backgrounds, in the bitmap budget. */
 private const val BITMAP_EXTRA = 1.25

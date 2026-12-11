@@ -26,6 +26,13 @@ data class EnergyWidgetModel(
     val figures: List<RecoveryFigure>,
     /** In place of the number, in Secondary: Today's Energy line without one ([TabCopy.chargeLine]). */
     val waiting: String?,
+    /** The flat look's word beside the number: the Energy scale's band ("Full"); null without a number. */
+    val band: String? = null,
+    /** Energy at waking, whole, and whether it's the estimate a night with the strap off restarted from. */
+    val wakeValue: Int? = null,
+    val startEstimate: Boolean = false,
+    /** Today's Energy every half hour from midnight ([CURVE_STEPS] of them), null where there's none or it's still to come. */
+    val curve: List<Float?> = emptyList(),
 ) {
     /** The number in dots. */
     val number: String? get() = now?.toString()
@@ -40,12 +47,42 @@ data class EnergyWidgetModel(
         /** Energy's top: a full battery. */
         const val FULL = 100
 
+        /** The flat look's curve: half hours in a day. */
+        const val CURVE_STEPS = 48
+
+        /** The Energy scale's band for [now], as the Energy detail's scale has them (a quarter each). */
+        fun band(now: Int, strings: Strings = Strings.app): String = strings.get(
+            listOf(
+                R.string.day_info_scale_charge_low, R.string.day_info_scale_charge_some,
+                R.string.day_info_scale_charge_good, R.string.day_info_scale_charge_full,
+            )[(now / 25).coerceIn(0, 3)],
+        )
+
+        /**
+         * [points]' values every half hour of the day from [dayStart] (epoch seconds) up to [now], each the mean of the
+         * points in it; null where there are none.
+         */
+        fun curve(points: List<Recovery.ChargePoint>, dayStart: Long, now: Long): List<Float?> {
+            val step = 86_400L / CURVE_STEPS
+            val sums = FloatArray(CURVE_STEPS)
+            val counts = IntArray(CURVE_STEPS)
+            points.forEach { p ->
+                if (p.t in dayStart..now) {
+                    val i = ((p.t - dayStart) / step).toInt()
+                    if (i in 0 until CURVE_STEPS) { sums[i] += p.value; counts[i]++ }
+                }
+            }
+            return List(CURVE_STEPS) { if (counts[it] == 0) null else sums[it] / counts[it] }
+        }
+
         /**
          * The widget for [today] from its [charge] as Recovery works it out ([org.openstrap.app.data.RecoveryEngine]),
          * null when that failed. The number is the latest charge, shown only once the simulation has seen a night
          * ([Recovery.ChargeDay.anchored]): before, it would only echo the starting guess, so the widget says why instead.
          */
-        fun from(today: LocalDate, charge: Recovery.ChargeDay?, strings: Strings = Strings.app): EnergyWidgetModel {
+        fun from(
+            today: LocalDate, charge: Recovery.ChargeDay?, strings: Strings = Strings.app, dayStart: Long? = null, now: Long? = null,
+        ): EnergyWidgetModel {
             val title = strings.get(R.string.widget_energy_name)
             val word = strings.get(R.string.system_widget_moment_left)
             val latest = charge?.takeIf { it.anchored }?.latest
@@ -71,6 +108,10 @@ data class EnergyWidgetModel(
                     ),
                 ),
                 waiting = null,
+                band = band(chargeShown(latest), strings),
+                wakeValue = charge.atWake?.toInt(),
+                startEstimate = charge.strapOffOvernight,
+                curve = if (dayStart != null && now != null) curve(charge.points, dayStart, now) else emptyList(),
             )
         }
     }

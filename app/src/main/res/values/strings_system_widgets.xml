@@ -175,4 +175,14 @@
     <!-- Energy, on the largest size: two figures' labels over their amounts, what sleep and rest filled today ("+38") and what the day took ("60"). One short word each. -->
     <string name="system_widget_energy_recharged">Recharged</string>
     <string name="system_widget_energy_drained">Drained</string>
+    <!-- The flat look (W1 widgets): the muted lines under the numbers. -->
+    <string name="system_widget_flat_hrv">HRV</string>
+    <string name="system_widget_flat_resting">Resting</string>
+    <string name="system_widget_flat_need">Need</string>
+    <string name="system_widget_flat_bed_wake"><xliff:g id="bed" example="22:58">%1$s</xliff:g> → <xliff:g id="wake" example="06:56">%2$s</xliff:g></string>
+    <string name="system_widget_flat_woke_at">Woke at</string>
+    <string name="system_widget_flat_started_at">Started at</string>
+    <string name="system_widget_flat_down">down</string>
+    <string name="system_widget_flat_up">up</string>
+    <string name="system_widget_flat_of_goal">of <xliff:g id="goal" example="8,000">%1$s</xliff:g></string>
 </resources>

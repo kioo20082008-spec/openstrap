@@ -1,45 +1,27 @@
 package org.openstrap.app.widget
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Paint
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.cornerRadius
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
-import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.size
-import androidx.glance.layout.width
-import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
-import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.ZoneId
 import org.openstrap.app.R
 import org.openstrap.app.data.DetailRoutes
 import org.openstrap.app.data.WidgetKind
-import org.openstrap.app.ui.glow.draw.drawStageBar
-import org.openstrap.app.ui.glow.draw.renderToBitmap
-import org.openstrap.app.ui.glow.draw.stageColor
+import org.openstrap.app.i18n.Strings
 
 /**
  * The Sleep widget (widgets spec 3.2): last night's score, time asleep and stages, as the Sleep tab's hero tells them.
- * The Wide adds bedtime to waking and the stage legend, the Large the tab's sentence, how often you woke and the
- * time in each stage, in the fill look ([FillContent]). The whole widget opens the Sleep score's detail for that night.
+ * The Wide lays them side by side, the Large adds how often you woke and the time in each stage, in the flat look
+ * ([FlatMetric]). The whole widget opens the Sleep score's detail for that night.
  */
 class SleepWidget : LoadingWidget<SleepWidgetModel>(WidgetKind.Sleep) {
     override fun shown(data: WidgetData, context: Context): SleepWidgetModel = load(data)
@@ -57,7 +39,7 @@ class SleepWidget : LoadingWidget<SleepWidgetModel>(WidgetKind.Sleep) {
         internal fun load(data: WidgetData): SleepWidgetModel {
             val read = checkNotNull(data.sleep) { "not read for Sleep" }.getOrNull()
                 ?: return SleepWidgetModel.from(null, null, firstNight = false, napsToday = false, zone = data.zone)
-            return SleepWidgetModel.from(read.tonight, read.yesterday, read.firstNight, read.napsToday, data.zone, read.deleted)
+            return SleepWidgetModel.from(read.tonight, read.yesterday, read.firstNight, read.napsToday, data.zone, read.deleted, needMinutes = read.needMinutes)
         }
     }
 }
@@ -71,156 +53,65 @@ class SleepWidgetReceiver : PlacedWidgetReceiver() {
 /* Layout                                                                                            */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** Sleep's hue in the rings theme. */
-private val Ink = RingWidget.Sleep
-
-/** The legend's labels: Caption size and weight, in the theme's muted grey. */
-private val LegendStyle = WidgetType.caption.copy(color = ColorProvider(RingWidget.Muted))
-
 /**
- * The widget at the size Glance lays out, in the fill look: Sleep's card with violet liquid as high as the score, the
- * title and the word with time asleep at the top ("Fair · 8 h 11"), the score at the bottom end ([FillContent]). The
- * Wide adds bedtime to waking and how often you woke, and the stage bar under them; the Large the time in each stage.
- * A night opens its Sleep score; while waiting, the Sleep screen.
+ * The widget at the size Glance lays out, in the flat look ([FlatMetric], the owner's WG2 mockup): the label with
+ * Sleep's dot and the night's score in a small violet pill at the end, time asleep as the big number, "Need 8:30 ·
+ * 22:58 → 06:56", and the night's stages as a small hypnogram on four lanes. The Wide lays them side by side, the Large
+ * adds the time in each stage and how often you woke as rows. A night opens its Sleep score; while waiting, the Sleep
+ * screen.
  */
 @Composable
 private fun SleepContent(m: SleepWidgetModel) {
     val context = LocalContext.current
     val open = if (m.date != null) openMetric(context, DetailRoutes.SLEEP_SCORE, m.date) else openMetric(context, DetailRoutes.SLEEP, null)
-    val level = FillLevel.percent(m.score?.toIntOrNull())
-    val status = listOfNotNull(m.word, m.asleepTime ?: m.asleep).joinToString(" · ").ifEmpty { null }
-    val lines = listOfNotNull(m.woke?.let { RingLine(it) })
-    FillWidget(FillMetric.Sleep, level, open, BITMAP_EXTRA, plan = { f ->
-        if (m.waiting != null) null else fillPlan(f, m.title, m.note, status, lines, belowHeight(m, f))
-    }) { frame, p ->
-        if (m.waiting != null || p == null) WaitingContent(m.title, m.waiting, frame)
-        else FillContent(FillMetric.Sleep, p, frame, m.title, level, m.score ?: "–", null, m.scoreDescription) {
-            if (frame.bucket == WidgetSizes.Large && m.stages.isNotEmpty()) StageRows(m.stages, frame) else StageBar(m, SleepLayout.BAR_DP, frame)
+    val label = SleepWidgetModel.STALE_TITLE
+    FlatWidget(open, BITMAP_EXTRA) { frame ->
+        val number = m.asleepClock
+        if (m.waiting != null || number == null) {
+            FlatWaiting(label, Flat.Sleep, m.waiting, frame)
+            return@FlatWidget
         }
-    }
-}
-
-/** What goes under the rows: the Large's time in each stage, else the stage bar on the Wide and Large; none on a Small. */
-private fun belowHeight(m: SleepWidgetModel, f: WidgetFrame): Float? = when {
-    f.bucket == WidgetSizes.Small -> null
-    f.bucket == WidgetSizes.Large && m.stages.isNotEmpty() -> SleepLayout.stagesHeight(m.stages.size, f.fontScale)
-    m.totals.isNotEmpty() -> SleepLayout.BAR_DP
-    else -> null
-}
-
-/** The stage bar, 8 dp, with its legend under it on [legendRows] rows (none at 0). */
-@Composable
-private fun Stages(m: SleepWidgetModel, legendRows: Int, f: WidgetFrame) {
-    // One child of the widget's column: Glance drops a column's children past ten.
-    Column(GlanceModifier.fillMaxWidth()) {
-        StageBar(m, SleepLayout.BAR_DP, f, described = legendRows == 0)
-        if (legendRows > 0) {
-            Spacer(GlanceModifier.height(SleepLayout.BAR_GAP_DP.dp))
-            Legend(m.legend, legendRows)
-        }
+        val hero = FlatHero(number, null, null, Flat.Ink, sleepLine(m), listOfNotNull(m.asleep, m.scoreDescription).joinToString(", "), smallSize = SMALL_NUMBER_DP)
+        val spans = m.spans
+        val chart = if (spans.isEmpty() || m.nightTo <= m.nightFrom) null else FlatChart(
+            m.legend.joinToString(", ") { it.label }, maxSmall = 44f, min = 20f,
+        ) { w, h, d, _ -> hypnogram(w, h, d, spans, m.nightFrom, m.nightTo) }
+        val end = m.score?.let { score -> FlatEnd("  $score  ") { ScorePill(score, frame) } }
+        val rows = m.stages.map { FlatRowItem(it.name, it.time, it.share, Flat.stage(it.stage)) } +
+            listOfNotNull(m.woke?.let { FlatRowItem(it, null) })
+        FlatMetric(label, Flat.Sleep, end, hero, chart, rows, frame)
     }
 }
 
 /**
- * The legend: one row of every stage spread across the width, or two rows of two, each item in half the width, so a
- * label never wraps ([SleepLayout.legendRows] decides).
+ * "Need 8:30 · 22:58 → 06:56" in the muted grey; "Earlier night" first while yesterday's night stands in, so it isn't
+ * taken for last night's. Null with nothing to say.
  */
-@Composable
-private fun Legend(items: List<SleepLegendItem>, rows: Int) {
-    if (rows == 1) {
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            items.forEachIndexed { i, item ->
-                if (i > 0) Spacer(GlanceModifier.defaultWeight())
-                LegendItem(item)
-            }
-        }
-        return
-    }
-    Column(GlanceModifier.fillMaxWidth()) {
-        items.chunked(2).forEachIndexed { r, pair ->
-            if (r > 0) Spacer(GlanceModifier.height(SleepLayout.LEGEND_ROW_GAP_DP.dp))
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                pair.forEach { item -> Box(GlanceModifier.defaultWeight()) { LegendItem(item) } }
-                if (pair.size == 1) Box(GlanceModifier.defaultWeight()) {}
-            }
-        }
-    }
-}
-
-/** An 8 dp colour mark and the stage's total, "Deep 1 h 32". */
-@Composable
-private fun LegendItem(item: SleepLegendItem) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            GlanceModifier.size(SleepLayout.MARK_DP.dp).cornerRadius(2.dp).background(ColorProvider(stageColor(item.stage))),
-        ) {}
-        Spacer(GlanceModifier.width(SleepLayout.MARK_GAP_DP.dp))
-        Text(item.label, style = LegendStyle, maxLines = 1)
-    }
-}
-
-/** The stage bar [heightDp] high across the content: the Sleep tab's [drawStageBar]. Read out when there's no legend. */
-@Composable
-private fun StageBar(m: SleepWidgetModel, heightDp: Float, f: WidgetFrame, described: Boolean = true) {
-    val w = f.drawContentWidth * f.density
-    val bitmap = renderToBitmap(w, heightDp * f.density) { c -> drawStageBar(c, m.totals, 0f, 0f, w, f.density, heightDp) }
-        .let { if (WidgetRtl) mirrored(it) else it }
-    Image(
-        ImageProvider(bitmap),
-        contentDescription = if (described) m.legend.joinToString(", ") { it.label } else null,
-        modifier = GlanceModifier.fillMaxWidth().height(heightDp.dp),
-        contentScale = ContentScale.FillBounds,
+private fun sleepLine(m: SleepWidgetModel): List<Pair<String, Color>>? {
+    val parts = listOfNotNull(
+        m.note?.takeIf { m.stale },
+        m.need?.let { "${Strings.app.get(R.string.system_widget_flat_need)} $it" }.takeIf { !m.stale },
+        m.bedWake,
     )
+    if (parts.isEmpty()) return null
+    return listOf(parts.joinToString(" · ") to Flat.Muted)
 }
 
-/**
- * The time in each stage, as the Sleep score detail lists it: the name, a bar for its share of the night in the stage's
- * colour on a white 10% track, the time on the right. One child of the column, a row a stage.
- */
+/** The night's score in its small violet pill. */
 @Composable
-private fun StageRows(rows: List<SleepStageRow>, f: WidgetFrame) {
-    val track = f.drawContentWidth - SleepLayout.STAGE_NAME_DP - SleepLayout.STAGE_TIME_DP - 2 * SleepLayout.STAGE_GAP_DP
-    Column(GlanceModifier.fillMaxWidth()) {
-        rows.forEachIndexed { i, r ->
-            if (i > 0) Spacer(GlanceModifier.height(SleepLayout.STAGE_ROW_GAP_DP.dp))
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(r.name, style = WidgetType.secondary, maxLines = 1, modifier = GlanceModifier.width(SleepLayout.STAGE_NAME_DP.dp))
-                Spacer(GlanceModifier.width(SleepLayout.STAGE_GAP_DP.dp))
-                Image(
-                    ImageProvider(stageRowBar(r, track, f.density)),
-                    contentDescription = LocalContext.current.getString(R.string.system_widget_sleep_stage_description, r.name, r.time),
-                    modifier = GlanceModifier.defaultWeight().height(SleepLayout.STAGE_BAR_DP.dp),
-                    contentScale = ContentScale.FillBounds,
-                )
-                Spacer(GlanceModifier.width(SleepLayout.STAGE_GAP_DP.dp))
-                Text(
-                    r.time,
-                    style = WidgetType.secondaryShown.copy(textAlign = TextAlign.End),
-                    maxLines = 1,
-                    modifier = GlanceModifier.width(SleepLayout.STAGE_TIME_DP.dp),
-                )
-            }
-        }
-    }
+private fun ScorePill(score: String, f: WidgetFrame) {
+    val context = LocalContext.current
+    val (bitmap, w) = scorePill(context, score, PILL_DP, f.density)
+    Image(ImageProvider(bitmap), null, GlanceModifier.size(w.dp, PILL_DP.dp), contentScale = ContentScale.FillBounds)
 }
 
-/** A stage row's bar [widthDp] wide: the white 10% track, the stage's share filled in its colour, both fully round. */
-private fun stageRowBar(r: SleepStageRow, widthDp: Float, density: Float): Bitmap {
-    val w = (widthDp * density).coerceAtLeast(1f)
-    val h = SleepLayout.STAGE_BAR_DP * density
-    return renderToBitmap(w, h) { c ->
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = Ink.copy(alpha = RingWidget.TRACK_ALPHA).toArgb()
-        c.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, paint)
-        paint.color = stageColor(r.stage).toArgb()
-        val fill = (w * r.share).coerceIn(h, w)
-        c.drawRoundRect(0f, 0f, fill, h, h / 2, h / 2, paint)
-    }
-}
+/** The Small's number (time asleep is wider than a score) and the pill's height, dp. */
+private const val SMALL_NUMBER_DP = 40f
+private const val PILL_DP = 18f
 
 /* ------------------------------------------------------------------------------------------------ */
 /* Bitmaps                                                                                           */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** Room for the dots, the stage bar and the stage rows' bars beside the backgrounds, in the bitmap budget. */
+/** Room for the number, the hypnogram and the stage rows' bars beside the backgrounds, in the bitmap budget. */
 private const val BITMAP_EXTRA = 1.35

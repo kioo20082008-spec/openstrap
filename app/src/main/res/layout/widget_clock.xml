@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Moment's clock in the flat look: a TextClock keeps the time on its own, so the widget needs no updates for it. The
+  muted grey, tabular figures, one line, no AM or PM (the day's name beside it says enough).
+-->
+<TextClock xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_clock"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFeatureSettings="tnum"
+    android:format12Hour="h:mm"
+    android:format24Hour="H:mm"
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:singleLine="true"
+    android:textColor="#FF8A93A0"
+    android:textSize="11sp" />

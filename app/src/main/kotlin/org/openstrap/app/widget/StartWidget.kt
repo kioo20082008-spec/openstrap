@@ -20,6 +20,9 @@ import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -129,9 +132,6 @@ private val OpenStyle = WidgetType.body.copy(color = ColorProvider(Color.Black),
 
 /** Back to the card's 20 dp side padding, for every row but the tile captions, which may run into it. */
 private val Inset = GlanceModifier.padding(horizontal = StartLayout.CAPTION_BLEED_DP.dp)
-
-/** The Large's hairline: the rings theme's divider, white at 13% on the card. */
-private const val HAIRLINE_ALPHA = 0.13f
 
 /**
  * The widget at the size Glance lays out, lit from the right ([EdgeKind.Live]'s edge). The whole widget opens Ready
@@ -294,35 +294,73 @@ private fun StatusTitle(top: TopRow, f: WidgetFrame, above: Float) {
     Column(GlanceModifier.fillMaxWidth().then(Inset)) { TopRowView(StartWidgetModel.TITLE, null, top, f, above) }
 }
 
-/** The usual's tile, its name over "Your usual, GPS on" with the location mark, and play; or the workout recording. */
+/**
+ * The usual's tile in its hue, its name over "Your usual · Tuesday, 5.2 km" (the location mark when GPS is on), and the
+ * light Start pill; or the workout recording.
+ */
 @Composable
 private fun UsualRow(m: StartWidgetModel, b: StartLayout.Block, f: WidgetFrame) {
+    val context = LocalContext.current
     val sport = m.usual
     val words = b.row.words
-    Row(GlanceModifier.fillMaxWidth().then(Inset), verticalAlignment = Alignment.CenterVertically) {
-        UsualTile(sport, false, b.sizes, f.density)
-        Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
-        Column(GlanceModifier.defaultWeight()) {
-            Text(words.name, style = NameStyle, maxLines = 1)
-            words.line?.let { line ->
+    val pill = if (m.recording == null) startPillWidth(context, StartWidgetModel.START) else 0f
+    val room = (f.contentWidth - b.sizes.tile - 2 * StartLayout.ROW_GAP_DP - (if (pill > 0f) pill else b.sizes.action(m.recording != null, f.fontScale)))
+        .coerceAtLeast(48f)
+    val name = if (fontWidth(context, sport.name, NAME_SP, strong = true) <= room) sport.name else words.name
+    val last = m.lastLine.takeIf { m.recording == null && it != StartWidgetModel.NONE_YET }
+    val markW = if (words.mark) StartLayout.MARK_DP + StartLayout.MARK_GAP_DP else 0f
+    val line = words.line?.let { l ->
+        last?.let { "$l · $it" }?.takeIf { fontWidth(context, it, LINE_SP) + markW <= room } ?: l
+    }
+    val text: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (WidgetRtl) Alignment.End else Alignment.Start) {
+            FontText(name, NAME_SP, Flat.Ink, strong = true, maxWidthDp = room)
+            line?.let { l ->
+                Spacer(GlanceModifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(line, style = WidgetType.secondary, maxLines = 1)
-                    if (words.mark) {
-                        Spacer(GlanceModifier.width(StartLayout.MARK_GAP_DP.dp))
-                        Image(
-                            ImageProvider(iconBitmap(SportIcons.Location, RingWidget.Muted, StartLayout.MARK_DP, f.density)),
+                    val mark: @Composable () -> Unit = {
+                        if (words.mark) Image(
+                            ImageProvider(iconBitmap(SportIcons.Location, Flat.Muted, StartLayout.MARK_DP, f.density)),
                             contentDescription = null,
                             modifier = GlanceModifier.size(StartLayout.MARK_DP.dp),
                             contentScale = ContentScale.FillBounds,
                         )
                     }
+                    if (WidgetRtl) {
+                        mark()
+                        if (words.mark) Spacer(GlanceModifier.width(StartLayout.MARK_GAP_DP.dp))
+                        FontText(l, LINE_SP, Flat.Muted, maxWidthDp = room - markW)
+                    } else {
+                        FontText(l, LINE_SP, Flat.Muted, maxWidthDp = room - markW)
+                        if (words.mark) Spacer(GlanceModifier.width(StartLayout.MARK_GAP_DP.dp))
+                        mark()
+                    }
                 }
             }
         }
-        Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
-        Action(m, b.sizes, f)
+    }
+    Row(GlanceModifier.fillMaxWidth().then(Inset), verticalAlignment = Alignment.CenterVertically) {
+        if (WidgetRtl) {
+            Action(m, b.sizes, f, pill = true)
+            Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
+            Spacer(GlanceModifier.defaultWeight())
+            text()
+            Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
+            UsualTile(sport, false, b.sizes, f.density)
+        } else {
+            UsualTile(sport, false, b.sizes, f.density)
+            Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
+            text()
+            Spacer(GlanceModifier.defaultWeight())
+            Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
+            Action(m, b.sizes, f, pill = true)
+        }
     }
 }
+
+/** The usual row's name and line, sp. */
+private const val NAME_SP = 15f
+private const val LINE_SP = 11f
 
 /* ------------------------------------------------------------------------------------------------ */
 /* Recording                                                                                         */
@@ -437,13 +475,16 @@ private fun Timer(r: StartRecording, sp: Float) {
 @Composable
 private fun Hairline() {
     Box(GlanceModifier.fillMaxWidth().then(Inset)) {
-        Box(GlanceModifier.fillMaxWidth().height(1.dp).background(ColorProvider(Color.White.copy(alpha = HAIRLINE_ALPHA)))) {}
+        Box(GlanceModifier.fillMaxWidth().height(1.dp).background(ColorProvider(Flat.Hairline))) {}
     }
 }
 
-/** Play, white with a black triangle, opening Ready with the usual; or Open while a workout records. */
+/**
+ * Play, light with a dark triangle (the Wide's and Large's light Start pill when [pill]), opening Ready with the usual;
+ * or Open while a workout records.
+ */
 @Composable
-private fun Action(m: StartWidgetModel, sz: StartLayout.Sizes, f: WidgetFrame) {
+private fun Action(m: StartWidgetModel, sz: StartLayout.Sizes, f: WidgetFrame, pill: Boolean = false) {
     val context = LocalContext.current
     if (m.recording != null) {
         val w = StartLayout.openWidth(f.fontScale)
@@ -453,6 +494,18 @@ private fun Action(m: StartWidgetModel, sz: StartLayout.Sizes, f: WidgetFrame) {
                 .clickable(actionStartActivity(openLiveWorkout(context))),
             contentAlignment = Alignment.Center,
         ) { Text(StartWidgetModel.OPEN, style = OpenStyle, maxLines = 1) }
+        return
+    }
+    if (pill) {
+        val word = StartWidgetModel.START
+        val w = startPillWidth(context, word)
+        val h = minOf(sz.play, PILL_DP)
+        Image(
+            ImageProvider(startPill(context, word, w, h, f.density)),
+            contentDescription = m.usual.action,
+            modifier = GlanceModifier.size(w.dp, h.dp).clickable(actionStartActivity(openReady(context, m.usual.sportType))),
+            contentScale = ContentScale.FillBounds,
+        )
         return
     }
     Image(
@@ -469,7 +522,7 @@ private fun UsualTile(sport: StartSport, recording: Boolean, sz: StartLayout.Siz
     val context = LocalContext.current
     val tap = if (recording) openLiveWorkout(context) else openReady(context, sport.sportType)
     Image(
-        ImageProvider(tileBitmap(SportIcons.of(sport.shownType), sz.tile, sz.tileCorner, sz.icon, density)),
+        ImageProvider(tileBitmap(SportIcons.of(sport.shownType), sz.tile, sz.tileCorner, sz.icon, density, USUAL_HUE.copy(alpha = 0.12f), USUAL_HUE)),
         contentDescription = null,
         modifier = GlanceModifier.size(sz.tile.dp).clickable(actionStartActivity(tap)),
         contentScale = ContentScale.FillBounds,
@@ -477,54 +530,43 @@ private fun UsualTile(sport: StartSport, recording: Boolean, sz: StartLayout.Siz
 }
 
 /**
- * The next sports and All sports: the tiles spread edge to edge with equal room between (the first under the usual's
- * tile, the last under play), then their captions on one line, each in a box as wide as its neighbours leave
- * ([StartLayout.captionBoxes]), each centred under its tile, the first and last running into the side padding when
- * they're wider than their tile. Each row is at most ten children (Glance drops a row's children past ten). A tile
- * and its caption open the same.
+ * The next sports and All sports as flat tiles side by side, each its name in the middle, as wide as the others, a
+ * tap opening Ready with that sport (All sports the sport picker). At most nine children in the row (Glance drops a
+ * row's children past ten).
  */
 @Composable
 private fun TileRow(tiles: StartLayout.Tiles, f: WidgetFrame) {
     val context = LocalContext.current
     val opens = tiles.sports.map { openReady(context, it.sportType) } + openSportPicker(context)
     val actions = tiles.sports.map { it.action } + StartWidgetModel.ALL_SPORTS_ACTION
-    val icons = tiles.sports.map { SportIcons.of(it.shownType) } + AppIcons.MoreHorizontalCircle01
     val captions = tiles.captions
     val n = captions.size
-    val icon = (tiles.tile * StartLayout.ICON_DP / StartLayout.SMALL_TILE_DP).coerceIn(16f, 24f)
-    Column(GlanceModifier.fillMaxWidth()) {
-        Row(GlanceModifier.fillMaxWidth().then(Inset)) {
-            for (i in 0 until n) {
-                if (i > 0) Spacer(GlanceModifier.defaultWeight())
-                Image(
-                    ImageProvider(tileBitmap(icons[i], tiles.tile, tiles.corner, icon, f.density)),
-                    contentDescription = actions[i],
-                    modifier = GlanceModifier.size(tiles.tile.dp).clickable(actionStartActivity(opens[i])),
-                    contentScale = ContentScale.FillBounds,
-                )
-            }
-        }
-        if (!tiles.captioned) return@Column
-        Spacer(GlanceModifier.height(StartLayout.CAPTION_GAP_DP.dp))
-        // Placed at the real width, so the captions sit under tiles spread across it.
-        val boxes = StartLayout.captionBoxes(captions, tiles.tile, tiles.captionSp, f.drawContentWidth, f.fontScale)
-        val style = WidgetType.caption.copy(fontSize = tiles.captionSp.sp)
-        // This row alone spans into the padding: x runs from the bleed's edge. At most ten children: a spacer before
-        // each of the five captions.
-        Row(GlanceModifier.fillMaxWidth()) {
-            var x = -StartLayout.CAPTION_BLEED_DP
-            boxes.forEachIndexed { i, (left, w) ->
-                val gap = left - x
-                if (gap > 0.5f) Spacer(GlanceModifier.width(gap.dp))
-                Text(
-                    captions[i], style = style.copy(textAlign = TextAlign.Center), maxLines = 1,
-                    modifier = GlanceModifier.width(w.dp).clickable(actionStartActivity(opens[i])),
-                )
-                x = left + w
-            }
+    val h = minOf(tiles.height, TILE_ROW_DP)
+    val w = ((f.contentWidth - (n - 1) * TILE_GAP_DP) / n.coerceAtLeast(1)).coerceAtLeast(24f)
+    val order = (0 until n).let { if (WidgetRtl) it.reversed() else it.toList() }
+    Row(GlanceModifier.fillMaxWidth().then(Inset)) {
+        order.forEachIndexed { k, i ->
+            if (k > 0) Spacer(GlanceModifier.width(TILE_GAP_DP.dp))
+            Box(
+                GlanceModifier.defaultWeight().height(h.dp).cornerRadius(TILE_RADIUS_DP.dp).background(ColorProvider(Flat.Tile))
+                    .clickable(actionStartActivity(opens[i])).semantics { contentDescription = actions[i] },
+                contentAlignment = Alignment.Center,
+            ) { FontText(captions[i], TILE_SP, Flat.Label, maxWidthDp = w - 8f) }
         }
     }
 }
+
+/** The next sports' tiles: their height at most, the gap between them, their corner, their names' size. */
+private const val TILE_ROW_DP = 40f
+private const val TILE_GAP_DP = 8f
+private const val TILE_RADIUS_DP = 13f
+private const val TILE_SP = 11.5f
+
+/** The Start pill's height at most, dp. */
+private const val PILL_DP = 44f
+
+/** The usual sport's tile: Steps' blue, its icon in it on the hue at 12%. */
+private val USUAL_HUE = Flat.Steps
 
 /** This week and the usual's last: side by side, Caption over Body, or a row each when a value won't fit half. */
 @Composable
@@ -565,14 +607,20 @@ private fun FigureRow(label: String, value: String) {
 /** Room for the tiles, play and the mark beside the backgrounds, in the bitmap budget. */
 private const val BITMAP_EXTRA = 1.3
 
-/** A sport's tile [sizeDp] square: the Control surface with [cornerDp] corners, the icon white at [iconDp] in the middle. */
-internal fun tileBitmap(icon: ImageVector, sizeDp: Float, cornerDp: Float, iconDp: Float, density: Float): Bitmap {
+/**
+ * A sport's tile [sizeDp] square: [background] (the flat tile by default) with [cornerDp] corners, the icon in [ink] at
+ * [iconDp] in the middle.
+ */
+internal fun tileBitmap(
+    icon: ImageVector, sizeDp: Float, cornerDp: Float, iconDp: Float, density: Float,
+    background: Color = RingWidget.Card, ink: Color = Color.White,
+): Bitmap {
     val s = sizeDp * density
     val r = cornerDp * density
     val i = iconDp * density
     return renderToBitmap(s, s) { c ->
-        c.drawRoundRect(0f, 0f, s, s, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RingWidget.Card.toArgb() })
-        drawIcon(c, icon, Color.White, (s - i) / 2, (s - i) / 2, i)
+        c.drawRoundRect(0f, 0f, s, s, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background.toArgb() })
+        drawIcon(c, icon, ink, (s - i) / 2, (s - i) / 2, i)
     }
 }
 
@@ -580,15 +628,15 @@ internal fun tileBitmap(icon: ImageVector, sizeDp: Float, cornerDp: Float, iconD
 private fun playBitmap(sz: StartLayout.Sizes, density: Float): Bitmap = playBitmap(sz.play, sz.playIcon, density)
 
 /**
- * The play button [sizeDp] across with its triangle [iconDp]: the rings theme's one main call to action, a circle in
- * Energy's hue with the play icon in dark ink.
+ * The play button [sizeDp] across with its triangle [iconDp]: the flat look's one main call to action, a light circle
+ * with the play icon in dark ink, as the Start pill.
  */
 internal fun playBitmap(sizeDp: Float, iconDp: Float, density: Float): Bitmap {
     val s = sizeDp * density
     val i = iconDp * density
     return renderToBitmap(s, s) { c ->
-        c.drawCircle(s / 2, s / 2, s / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RingWidget.Energy.toArgb() })
-        drawIcon(c, AppIcons.PlayFill, RingWidget.Ink, (s - i) / 2, (s - i) / 2, i)
+        c.drawCircle(s / 2, s / 2, s / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Flat.Ink.toArgb() })
+        drawIcon(c, AppIcons.PlayFill, Flat.Dark, (s - i) / 2, (s - i) / 2, i)
     }
 }
 
@@ -597,7 +645,7 @@ internal fun pillBitmap(w: Float, h: Float, density: Float): Bitmap {
     val pw = w * density
     val ph = h * density
     return renderToBitmap(pw, ph) { c ->
-        c.drawRoundRect(0f, 0f, pw, ph, ph / 2, ph / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.White.toArgb() })
+        c.drawRoundRect(0f, 0f, pw, ph, ph / 2, ph / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Flat.Ink.toArgb() })
     }
 }
 

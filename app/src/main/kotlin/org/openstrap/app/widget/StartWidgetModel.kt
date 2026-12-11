@@ -114,6 +114,8 @@ data class StartWidgetModel(
         val ALL_SPORTS_ACTION: String get() = Strings.app.get(R.string.system_widget_start_all_sports_action)
         val THIS_WEEK: String get() = Strings.app.get(R.string.system_widget_this_week)
         val OPEN: String get() = Strings.app.get(R.string.system_widget_open)
+        /** The flat look's Start pill: "Start". */
+        val START: String get() = Strings.app.get(R.string.system_widget_start_short_title)
         /** The Wide's and Large's title row, only while the strap status shows (spec 5): the picker's name. */
         val TITLE: String get() = Strings.app.get(R.string.widget_start_name)
         val NO_WORKOUTS: String get() = Strings.app.get(R.string.system_widget_start_no_workouts)

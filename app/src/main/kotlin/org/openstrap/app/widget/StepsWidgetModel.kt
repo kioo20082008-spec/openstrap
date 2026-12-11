@@ -70,6 +70,10 @@ data class StepsWidgetModel(
     val weekLine: String,
     /** The fill look's line under the title: the share of the goal with the goal, "7% of 8,000", or "Goal met". */
     val status: String = "",
+    /** Today's steps in each hour from midnight, for the flat look's hourly bars. */
+    val hourly: List<Float> = emptyList(),
+    /** The goal with Western digits and marks, "8,000", for the flat look's "of 8,000". */
+    val goalText: String = "",
 ) {
     val goalMet: Boolean get() = steps >= goal
 
@@ -119,6 +123,8 @@ data class StepsWidgetModel(
                 week = week,
                 weekLine = weekLine(met, counted.size, strings),
                 status = ofGoal(steps, goal, locale, strings),
+                hourly = hourly.take(24),
+                goalText = Units.count(goal.toLong(), Units.DOT_LOCALE),
             )
         }
 
