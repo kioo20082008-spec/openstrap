@@ -209,4 +209,10 @@
     <string name="you_diagnostics_empty">No events yet.</string>
     <string name="you_row_weekly_report">Weekly report</string>
     <string name="you_weekly_report_line">The last 7 days against the 7 before</string>
+    <!-- The You page's top card (W1): the title over the age, height and weight. -->
+    <string name="you_profile_card_title">Your profile</string>
+    <!-- The section over heart rate zones, goals, records and the weekly report. -->
+    <string name="you_section_health_goals">Health and goals</string>
+    <!-- The strap card under the profile: the Strap page's state line, then the battery. -->
+    <string name="you_strap_card_line"><xliff:g id="state" example="Connected. Synced 2 min ago">%1$s</xliff:g>, battery <xliff:g id="percent" example="80">%2$d</xliff:g>%%</string>
 </resources>

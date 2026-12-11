@@ -114,4 +114,7 @@
     <string name="you_diagnostics_empty">لا توجد أحداث بعد.</string>
     <string name="you_row_weekly_report">تقريرك الأسبوعي</string>
     <string name="you_weekly_report_line">آخر 7 أيام مقارنةً بالـ 7 التي قبلها</string>
+    <string name="you_profile_card_title">ملفك الشخصي</string>
+    <string name="you_section_health_goals">الصحة والأهداف</string>
+    <string name="you_strap_card_line">⁨%1$s⁩، البطارية ⁨%2$d⁩%%</string>
 </resources>

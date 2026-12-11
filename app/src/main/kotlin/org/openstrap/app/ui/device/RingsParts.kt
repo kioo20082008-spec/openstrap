@@ -69,6 +69,8 @@ import org.openstrap.app.ui.glow.BackButton
 import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.PageHeaderHeight
 import org.openstrap.app.ui.theme.AppColors
+import org.openstrap.app.ui.theme.AppPalette
+import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.theme.FunnelDisplay
 import org.openstrap.app.ui.theme.FunnelSans
 import org.openstrap.app.ui.theme.NumberFamily
@@ -339,22 +341,52 @@ fun RingsGauge(
 private val StillState: State<Float> = mutableFloatStateOf(0f)
 
 /**
- * The W1 switch: a pill in the ink with a dark knob when on, the quiet raised fill with a muted knob when off. 52 by
- * 32 dp in a 44 dp tall box that takes the tap; dimmed while not [enabled].
+ * The W1 switch: a green track with a white knob at its end when on, the quiet raised fill with a muted knob at its
+ * start when off, so on and off read apart at a glance. 52 by 32 dp in a 44 dp tall box that takes the tap; dimmed
+ * while not [enabled].
  */
 @Composable
 fun RingsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val track by animateColorAsState(if (checked) AppColors.ink else RingsQuiet, tween(220), label = "rings switch track")
-    val knobColor by animateColorAsState(if (checked) AppColors.onInk else AppColors.ink.copy(alpha = 0.7f), tween(220), label = "rings switch knob colour")
-    val knob by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "rings switch knob")
     val source = remember { MutableInteractionSource() }
     Box(
         modifier.size(52.dp, 44.dp).alpha(if (enabled) 1f else 0.4f)
             .toggleable(checked, enabled = enabled, interactionSource = source, indication = null, role = Role.Switch, onValueChange = onCheckedChange),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(52.dp, 32.dp).clip(CircleShape).background(track).padding(3.dp)) {
-            Box(Modifier.offset(x = knob).size(26.dp).background(knobColor, CircleShape))
-        }
+        RingsSwitchLook(checked)
     }
+}
+
+/** The switch's track and knob alone, for a row that does the switching itself (a tap that opens a prompt). */
+@Composable
+fun RingsSwitchLook(checked: Boolean, modifier: Modifier = Modifier) {
+    val track by animateColorAsState(if (checked) AppColors.readable(RingsSwitchOn) else RingsQuiet, tween(220), label = "rings switch track")
+    val knobColor by animateColorAsState(if (checked) RingsSwitchKnobOn else AppColors.muted, tween(220), label = "rings switch knob colour")
+    // Offset follows the layout direction, so the knob sits at the start when off and at the end when on, in Arabic too.
+    val knob by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "rings switch knob")
+    Box(modifier.size(52.dp, 32.dp).clip(CircleShape).background(track).padding(3.dp)) {
+        Box(Modifier.offset(x = knob).size(26.dp).background(knobColor, CircleShape))
+    }
+}
+
+/** An on switch's track: the strap's green, the one green that means on. */
+internal val RingsSwitchOn = Color(0xFF3DDC84)
+
+/** An on switch's knob: white on the green, whatever the theme. */
+internal val RingsSwitchKnobOn = Color.White
+
+/**
+ * The hues of the settings rows' icon tiles ([RingsRow]'s hue): each row's tile is its hue at 14% with the icon in the
+ * hue. Taken from the metrics' own inks where one fits, so a row reads as what it opens.
+ */
+object RowHue {
+    val red: Color get() = MetricColors.heart
+    val cyan: Color get() = MetricColors.steps
+    val amber: Color get() = MetricColors.warn
+    val violet: Color get() = MetricColors.load
+    val green: Color get() = MetricColors.good
+    val coral: Color get() = AppPalette.Coral
+    val blue: Color = Color(0xFF4FA3FF)
+    /** A quiet row (backup, diagnostics, firmware): the theme's muted ink. */
+    val grey: Color get() = AppColors.muted
 }

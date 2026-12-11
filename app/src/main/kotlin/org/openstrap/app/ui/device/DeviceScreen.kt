@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import org.openstrap.app.R
 import org.openstrap.app.device.ConnectionState
@@ -201,22 +203,28 @@ fun DeviceScreen(
             item { PairPanel(vm, scan, onRequestBluetooth) }
             return@ScreenList
         }
-        item { StrapHero(device.name, preview?.connection ?: connection, preview?.sync ?: sync, preview?.lastSeen ?: lastSeen, lastCharge, batteryLog) }
+        item {
+            StrapHero(
+                device.name, preview?.connection ?: connection, preview?.sync ?: sync, preview?.lastSeen ?: lastSeen, lastCharge, batteryLog,
+                firmware = info?.firmware ?: (connection as? ConnectionState.Connected)?.firmware,
+            )
+        }
         val failed = connection as? ConnectionState.Failed
         if (failed?.keyRejected == true) item { KeyRejectedPanel(failed.reason, onPairAgain = vm::forget) }
         else item {
-            Row(Modifier.fillMaxWidth().riseIn(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().riseIn(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (connection) {
                     is ConnectionState.Connected -> {
+                        // W1: flat pills in the card colour, side by side under the card.
                         PageButton(
-                            stringResource(R.string.you_strap_sync_now), vm::syncNow, Modifier.weight(1f).height(56.dp),
+                            stringResource(R.string.you_strap_sync_now), vm::syncNow, Modifier.weight(1f).height(52.dp),
                             enabled = sync !is SyncState.Running,
-                            icon = AppIcons.Refresh04,
+                            icon = AppIcons.Refresh04, fill = AppColors.glass,
                         )
-                        if (info?.findDevice == true) FindStrapButton(vm, Modifier.weight(1f).height(56.dp))
+                        if (info?.findDevice == true) FindStrapButton(vm, Modifier.weight(1f).height(52.dp))
                     }
                     ConnectionState.Connecting, ConnectionState.Authenticating ->
-                        PageButton(stringResource(R.string.you_action_cancel), vm::disconnect, Modifier.fillMaxWidth().height(56.dp))
+                        PageButton(stringResource(R.string.you_action_cancel), vm::disconnect, Modifier.fillMaxWidth().height(52.dp), fill = AppColors.glass)
                     else -> PageButton(
                         stringResource(R.string.you_strap_connect), { onRequestBluetooth { vm.connect() } },
                         Modifier.fillMaxWidth().height(56.dp), primary = true,
@@ -224,6 +232,7 @@ fun DeviceScreen(
                 }
             }
         }
+        item { RingsSection(stringResource(R.string.you_strap_section_strap)) }
         item {
             val connected = connection is ConnectionState.Connected
             // What the strap holds is read from it; until then, or without it, the row just opens its page.
@@ -231,58 +240,57 @@ fun DeviceScreen(
             RingsRows {
                 RingsRow(
                     stringResource(R.string.you_strap_row_alarms), alarmsSummary(alarms) ?: waiting, onClick = onAlarms, divider = false,
-                    icon = AppIcons.Alarm, selected = selected == PageRowKeys.ALARMS,
+                    icon = AppIcons.Alarm, hue = RowHue.amber, selected = selected == PageRowKeys.ALARMS,
                 )
                 RingsRow(
                     stringResource(R.string.you_strap_row_phone_alerts), phoneAlertsSummary(calls, notifications), onClick = onPhoneAlerts,
-                    icon = AppIcons.Vibrate, selected = selected == PageRowKeys.PHONE_ALERTS,
+                    icon = AppIcons.Vibrate, hue = RowHue.cyan, selected = selected == PageRowKeys.PHONE_ALERTS,
                 )
                 RingsRow(
                     stringResource(R.string.you_strap_row_health_alerts), healthAlertsSummary(alarms) ?: waiting, onClick = onHealthAlerts,
-                    icon = AppIcons.Heartbeat, selected = selected == PageRowKeys.HEALTH_ALERTS,
+                    icon = AppIcons.Heartbeat, hue = RowHue.red, selected = selected == PageRowKeys.HEALTH_ALERTS,
                 )
                 RingsSwitchRow(
-                    stringResource(R.string.you_strap_row_off_body), null, wearReminder, vm::setWearReminder, icon = AppIcons.HandPalm,
+                    stringResource(R.string.you_strap_row_off_body), null, wearReminder, vm::setWearReminder,
+                    icon = AppIcons.HandPalm, hue = RowHue.violet,
                 )
                 RingsSwitchRow(
                     stringResource(R.string.you_strap_row_auto_detect), null, autoStart, vm::setAutoStartWorkouts,
-                    icon = AppIcons.PersonSimpleRun,
+                    icon = AppIcons.PersonSimpleRun, hue = RowHue.green,
                 )
-                KeepConnectedRow(vm, keepConnected, device.address)
                 RingsRow(
                     stringResource(R.string.you_strap_row_firmware),
                     info?.firmware ?: (connection as? ConnectionState.Connected)?.firmware
                         ?: stringResource(R.string.you_strap_check_for_updates),
-                    onClick = onFirmware, icon = AppIcons.Cpu, selected = selected == PageRowKeys.FIRMWARE,
-                )
-                RingsRow(
-                    stringResource(R.string.you_strap_row_zepp),
-                    stringResource(if (zeppSignedIn) R.string.you_strap_signed_in else R.string.you_strap_not_signed_in),
-                    onClick = onZeppAccount, icon = AppIcons.Key, selected = selected == PageRowKeys.ZEPP_ACCOUNT,
+                    onClick = onFirmware, icon = AppIcons.Cpu, hue = RowHue.grey, selected = selected == PageRowKeys.FIRMWARE,
                 )
             }
         }
+        item { RingsSection(stringResource(R.string.you_strap_section_connection)) }
         item {
             RingsRows {
-                var first = true
+                KeepConnectedRow(vm, keepConnected, device.address, divider = false)
+                RingsRow(
+                    stringResource(R.string.you_strap_row_zepp),
+                    stringResource(if (zeppSignedIn) R.string.you_strap_signed_in else R.string.you_strap_not_signed_in),
+                    onClick = onZeppAccount, icon = AppIcons.Key, hue = RowHue.amber, selected = selected == PageRowKeys.ZEPP_ACCOUNT,
+                )
                 if (connection is ConnectionState.Connected) {
                     RingsRow(
-                        stringResource(R.string.you_strap_disconnect), onClick = { confirmDisconnect = true }, divider = false,
-                        icon = AppIcons.LinkBreak,
+                        stringResource(R.string.you_strap_disconnect), onClick = { confirmDisconnect = true },
+                        icon = AppIcons.LinkBreak, hue = RowHue.grey,
                     )
-                    first = false
                 }
                 if (connection is ConnectionState.Connected && info?.canRestart == true) {
                     RingsRow(
-                        stringResource(R.string.you_strap_row_restart), onClick = { confirmRestart = true }, divider = !first,
-                        icon = AppIcons.ShutDown,
+                        stringResource(R.string.you_strap_row_restart), onClick = { confirmRestart = true },
+                        icon = AppIcons.ShutDown, hue = RowHue.grey,
                     )
-                    first = false
                 }
                 RingsRow(
-                    stringResource(R.string.you_strap_row_forget), onClick = { confirmForget = true }, divider = !first,
+                    stringResource(R.string.you_strap_row_forget), onClick = { confirmForget = true },
                     titleColor = DestructiveInk,
-                    icon = AppIcons.Trash,
+                    icon = AppIcons.Trash, hue = RowHue.red,
                 )
             }
         }
@@ -296,7 +304,7 @@ private fun FindStrapButton(vm: DeviceViewModel, modifier: Modifier) {
     PageButton(
         stringResource(if (finding) R.string.you_strap_find_stop else R.string.you_strap_find),
         { if (finding) vm.stopFindingStrap() else vm.findStrap() }, modifier,
-        icon = if (finding) AppIcons.StopFill else AppIcons.SearchArea,
+        icon = if (finding) AppIcons.StopFill else AppIcons.SearchArea, fill = AppColors.glass,
     )
 }
 
@@ -326,23 +334,23 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
 /**
  * "Stay connected in background": On once a companion association is in place, or battery optimization is off.
  * Off, a tap asks for the association where Android supports it, otherwise (or once the user turned that down) the
- * battery-optimization prompt.
+ * battery-optimization prompt. Shown as a switch (W1); the row does the asking, the switch only says on or off.
  */
 @Composable
-private fun KeepConnectedRow(vm: DeviceViewModel, keepConnected: KeepConnected, address: String) {
+private fun KeepConnectedRow(vm: DeviceViewModel, keepConnected: KeepConnected, address: String, divider: Boolean = true) {
     val context = LocalContext.current
     val associated by vm.companionAssociated.collectAsStateWithLifecycle()
     val ignoringBattery by vm.ignoringBatteryOptimizations.collectAsStateWithLifecycle()
     val declined by vm.companionDeclined.collectAsStateWithLifecycle()
     val title = stringResource(R.string.you_strap_row_background)
-    val on = stringResource(R.string.you_value_on)
-    val off = stringResource(R.string.you_value_off)
+    val onWord = stringResource(R.string.you_value_on)
+    val offWord = stringResource(R.string.you_value_off)
     val failed = stringResource(R.string.you_strap_battery_settings_failed)
-    val icon = AppIcons.Bluetooth
-    when {
-        associated -> RingsRow(title, on, icon = icon)
-        vm.companionSupported && !declined -> RingsRow(title, off, onClick = { keepConnected.associate(address) }, icon = icon)
-        !ignoringBattery -> RingsRow(title, off, icon = icon, onClick = {
+    val on = associated || (!(vm.companionSupported && !declined) && ignoringBattery)
+    val onClick: (() -> Unit)? = when {
+        associated -> null
+        vm.companionSupported && !declined -> ({ keepConnected.associate(address) })
+        !ignoringBattery -> ({
             runCatching {
                 context.startActivity(
                     android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -350,16 +358,26 @@ private fun KeepConnectedRow(vm: DeviceViewModel, keepConnected: KeepConnected, 
                 )
             }.onFailure { vm.showMessage(failed) }
         })
-        else -> RingsRow(title, on, icon = icon)
+        else -> null
     }
+    val word = if (on) onWord else offWord
+    RingsRow(
+        title, word, onClick = onClick, divider = divider, icon = AppIcons.Bluetooth, hue = RowHue.blue,
+        trailing = { RingsSwitchLook(on, Modifier.clearAndSetSemantics { stateDescription = word }) },
+    )
 }
 
-/** The strap in a flat W1 card: its name, the state line, a drawing of it with its light, the battery, its last charge and daily use. */
+/**
+ * The strap in a flat W1 card: its name in bold, the state line after a dot in the strap's light and the firmware on
+ * the start side, the strap drawn with its light at the end; then, under a divider, three figures side by side: the
+ * battery over a thin bar, when it was last charged and what it uses a day. The sync's trail and any error under them.
+ */
 @Composable
 internal fun StrapHero(
     name: String, connection: ConnectionState, sync: SyncState, lastSeen: Long?,
     lastCharge: org.openstrap.app.data.settings.LastCharge? = null,
     batteryLog: String? = null,
+    firmware: String? = null,
 ) {
     val connected = connection as? ConnectionState.Connected
     val battery = connected?.batteryPercent
@@ -373,24 +391,17 @@ internal fun StrapHero(
     val now by androidx.compose.runtime.produceState(System.currentTimeMillis() / 1000) {
         while (true) { kotlinx.coroutines.delay(30_000); value = System.currentTimeMillis() / 1000 }
     }
-    // W1: one flat solid card, no glow or gradient. The name in bold over the state line, the battery as a bold figure
-    // over a bar in the strap's own light, the strap drawn flat at the card's end; then, under a divider, when it was
-    // last charged and what it uses a day.
     RingsCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = AppColors.ink, style = RingsType.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(strapStateLine(connection, sync, lastSeen, now), color = AppColors.muted, style = GlowType.secondary)
-                if (battery != null) {
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
-                        val shownBattery = rememberCountUp(battery)
-                        Text("$shownBattery%", color = AppColors.ink, style = RingsType.figure(34.sp), maxLines = 1)
-                        Text(
-                            stringResource(R.string.you_firmware_battery), color = AppColors.muted, style = GlowType.body,
-                            maxLines = 1, modifier = Modifier.padding(start = 8.dp, bottom = 5.dp),
-                        )
-                    }
-                    RingsBar(battery / 100f, AppColors.readable(if (battery <= 15) MetricColors.warn else StrapLight))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(AppColors.readable(led)))
+                    Spacer(Modifier.width(8.dp))
+                    Text(strapStateLine(connection, sync, lastSeen, now), color = AppColors.muted, style = GlowType.secondary)
+                }
+                if (firmware != null) {
+                    Text(stringResource(R.string.you_strap_firmware_line, firmware), color = AppColors.muted, style = GlowType.secondary, maxLines = 1)
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -401,24 +412,36 @@ internal fun StrapHero(
             )
         }
         RingDivider()
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (battery != null) {
+                StrapStat(stringResource(R.string.you_firmware_battery), Modifier.weight(1f)) {
+                    val shownBattery = rememberCountUp(battery)
+                    Text("$shownBattery%", color = AppColors.ink, style = RingsType.figure(22.sp), maxLines = 1)
+                    RingsBar(
+                        battery / 100f, AppColors.readable(if (battery <= 15) MetricColors.warn else StrapLight),
+                        Modifier.fillMaxWidth().padding(top = 2.dp), thickness = 4.dp,
+                    )
+                }
+            }
             // When it was last charged, kept by the app from the battery readings it has seen.
-            val chargedAgo = lastCharge?.let { agoText((now - it.atSeconds).coerceAtLeast(0)) }
-            Text(
-                when {
-                    lastCharge == null || chargedAgo == null -> stringResource(R.string.you_strap_last_charged_none)
-                    lastCharge.percent != null -> stringResource(R.string.you_strap_last_charged_at, chargedAgo, lastCharge.percent)
-                    else -> stringResource(R.string.you_strap_last_charged, chargedAgo)
-                },
-                color = AppColors.muted, style = GlowType.secondary,
-            )
+            StrapStat(stringResource(R.string.you_strap_stat_last_charge), Modifier.weight(1f)) {
+                val chargedAgo = lastCharge?.let { agoText((now - it.atSeconds).coerceAtLeast(0)) }
+                StatValue(
+                    when {
+                        lastCharge == null || chargedAgo == null -> stringResource(R.string.you_strap_stat_charge_none)
+                        lastCharge.percent != null -> stringResource(R.string.you_strap_stat_charged_at, chargedAgo, lastCharge.percent)
+                        else -> chargedAgo
+                    },
+                )
+            }
             // How much it loses a day, from the readings since that charge: the check on what drains it.
-            val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now)
-            Text(
-                if (drain == null) stringResource(R.string.you_strap_drain_none)
-                else stringResource(R.string.you_strap_drain, drain.perDay, drain.hours),
-                color = AppColors.muted, style = GlowType.secondary,
-            )
+            StrapStat(stringResource(R.string.you_strap_stat_use), Modifier.weight(1f)) {
+                val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now)
+                StatValue(
+                    if (drain == null) stringResource(R.string.you_strap_stat_use_none)
+                    else stringResource(R.string.you_strap_stat_use_value, drain.perDay),
+                )
+            }
         }
         if (sync is SyncState.Running) {
             SyncTrail(AppColors.readable(StrapLight))
@@ -438,6 +461,21 @@ internal fun StrapHero(
             }
         }
     }
+}
+
+/** One of the strap card's figures: its muted [label] over its value. */
+@Composable
+private fun StrapStat(label: String, modifier: Modifier, value: @Composable () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = AppColors.muted, style = GlowType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        value()
+    }
+}
+
+/** A strap figure's value in words: the ink, up to two lines. */
+@Composable
+private fun StatValue(text: String) {
+    Text(text, color = AppColors.ink, style = GlowType.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 

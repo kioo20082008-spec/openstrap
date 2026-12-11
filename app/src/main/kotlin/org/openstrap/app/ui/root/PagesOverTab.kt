@@ -168,7 +168,7 @@ private fun OverPages(
         val back = if (list != null) closeAll else close
         when (shown) {
             null -> Unit
-            Page.You -> YouPageHost(hooks, profile, padding, rowOpens, selected, onGoals, back)
+            Page.You -> YouPageHost(hooks, profile, padding, rowOpens, selected, onGoals, back, lastSeen)
             Page.Strap, Page.Alarms, Page.HealthAlerts, Page.PhoneAlerts, Page.Firmware, Page.ZeppAccount -> {
                 StrapPage(shown, hooks, alarmsVm, requestBluetooth, padding, lastSeen, preview, rowOpens, selected, back, open, close)
             }
@@ -304,9 +304,14 @@ private fun YouPageHost(
     selected: Page?,
     onGoals: () -> Unit,
     onBack: () -> Unit,
+    /** When the strap was last connected (epoch seconds), for the strap card. */
+    lastSeen: Long?,
 ) {
     val container = hooks.container
     val deviceVm = hooks.deviceVm
+    val strapPaired by deviceVm.paired.collectAsStateWithLifecycle()
+    val strapConnection by deviceVm.connection.collectAsStateWithLifecycle()
+    val strapSync by deviceVm.sync.collectAsStateWithLifecycle()
     val goals by hooks.rootVm.goals.collectAsStateWithLifecycle()
     val log by container.strap.log.collectAsStateWithLifecycle()
     val hcAuto by deviceVm.healthConnectAuto.collectAsStateWithLifecycle()
@@ -353,6 +358,11 @@ private fun YouPageHost(
         // The theme applied now, which is the stored one: the root keeps the two in step.
         appTheme = AppColors.theme,
         onAppTheme = hooks.rootVm::setAppTheme,
+        strapName = strapPaired?.name,
+        strapConnection = strapConnection,
+        strapSync = strapSync,
+        strapLastSeen = lastSeen,
+        onStrap = { open(Page.Strap) },
     )
 }
 

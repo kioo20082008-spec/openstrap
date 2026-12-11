@@ -5,7 +5,31 @@ import org.openstrap.app.ui.theme.AppColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import org.openstrap.app.device.ConnectionState
+import org.openstrap.app.device.SyncState
+import org.openstrap.app.ui.glow.ROW_CARET_ALPHA
+import org.openstrap.app.ui.glow.TapCaret
+import org.openstrap.app.ui.theme.AppIcons
+import org.openstrap.app.ui.theme.MetricColors
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -158,32 +182,43 @@ fun YouPage(
     /** The self-check's switch ([org.openstrap.app.data.selfcheck.SelfLearning]), said on its row; the row opens its page. */
     selfCheckOn: Boolean = true,
     onSelfCheck: () -> Unit = {},
+    /** The paired strap's name, null when none is paired; said on the strap card under the profile. */
+    strapName: String? = null,
+    /** The strap's connection and sync, for the strap card's line and battery ring. */
+    strapConnection: ConnectionState = ConnectionState.NotPaired,
+    strapSync: SyncState = SyncState.Idle,
+    /** When the strap was last connected (epoch seconds), null when not seen this run. */
+    strapLastSeen: Long? = null,
+    /** Opens the Strap page; null leaves the strap card out. */
+    onStrap: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
-    // The rings theme (T-You): sections named over flat cards of rows with a hairline between them, and the theme
-    // chosen in place, the chosen one an ink pill, with the four metric hues under it.
+    // The W1 settings look: the profile as a card of its own, the strap under it, then sections named over flat cards
+    // of rows, each row with its icon on a tile of its hue, and the theme chosen in place from four small previews.
     ScreenList(contentPadding, gutter = GlowLayout.Gutter) {
         item { RingsHeader(stringResource(R.string.you_title), onBack) }
+        item { ProfileCard(profile.summary(), onProfile, selected == PageRowKeys.PROFILE) }
+        if (onStrap != null) item { StrapCard(strapName, strapConnection, strapSync, strapLastSeen, onStrap) }
+        item { RingsSection(stringResource(R.string.you_section_health_goals)) }
         item {
             RingsRows {
                 RingsRow(
-                    stringResource(R.string.you_row_profile), profile.summary(), onClick = onProfile, below = true, divider = false,
-                    selected = selected == PageRowKeys.PROFILE,
+                    org.openstrap.app.ui.workout.HeartZonesCopy.TITLE, org.openstrap.app.ui.workout.HeartZonesCopy.youLine(maxHeartRate), onClick = onHeartZones,
+                    below = true, divider = false, selected = selected == PageRowKeys.HEART_ZONES, icon = AppIcons.Heart, hue = RowHue.red,
                 )
                 RingsRow(
-                    org.openstrap.app.ui.workout.HeartZonesCopy.TITLE, org.openstrap.app.ui.workout.HeartZonesCopy.youLine(maxHeartRate), onClick = onHeartZones,
-                    below = true, selected = selected == PageRowKeys.HEART_ZONES,
+                    stringResource(R.string.you_row_goals), goalsLine(goals), onClick = onGoals, below = true,
+                    icon = AppIcons.Target, hue = RowHue.cyan,
                 )
-                RingsRow(stringResource(R.string.you_row_goals), goalsLine(goals), onClick = onGoals, below = true)
                 RingsRow(
                     stringResource(R.string.you_row_goals_and_bests),
                     pluralStringResource(R.plurals.you_goals_and_bests_line, goals.workoutsPerWeek, goals.workoutsPerWeek),
                     onClick = onGoalsAndBests,
-                    below = true, selected = selected == PageRowKeys.GOALS_AND_BESTS,
+                    below = true, selected = selected == PageRowKeys.GOALS_AND_BESTS, icon = AppIcons.FlagCheckered, hue = RowHue.amber,
                 )
                 RingsRow(
                     stringResource(R.string.you_row_weekly_report), stringResource(R.string.you_weekly_report_line), onClick = onWeeklyReport,
-                    below = true, selected = selected == PageRowKeys.WEEKLY_REPORT,
+                    below = true, selected = selected == PageRowKeys.WEEKLY_REPORT, icon = AppIcons.ChartBar, hue = RowHue.violet,
                 )
             }
         }
@@ -197,31 +232,29 @@ fun YouPage(
                     stringResource(R.string.you_row_health_connect),
                     healthConnectSummary(healthConnectAuto, now, zone, availability = healthConnectAvailability), onClick = onHealthConnect,
                     below = true, divider = false, selected = selected == PageRowKeys.HEALTH_CONNECT,
+                    icon = AppIcons.Refresh04, hue = RowHue.green,
                 )
                 RingsRow(
                     stringResource(R.string.you_row_backup), BackupCopy.summary(backup, now, zone), onClick = onBackup, below = true,
-                    selected = selected == PageRowKeys.BACKUP,
+                    selected = selected == PageRowKeys.BACKUP, icon = AppIcons.CloudArrowDown, hue = RowHue.grey,
                 )
                 if (deletedSleep > 0) RingsRow(
                     stringResource(R.string.you_row_deleted_sleep), org.openstrap.app.ui.dashboard.SleepCopy.deletedCount(deletedSleep),
                     onClick = onDeletedSleep, below = true, selected = selected == PageRowKeys.DELETED_SLEEP,
+                    icon = AppIcons.Moon, hue = RowHue.violet,
+                )
+                RingsRow(
+                    stringResource(R.string.ai_title), AiCopy.rowSummary(aiState), onClick = onAi, below = true,
+                    selected = selected == PageRowKeys.AI, icon = AppIcons.Brain02, hue = RowHue.violet,
+                )
+                RingsRow(
+                    stringResource(R.string.selfcheck_title), SelfCheckCopy.rowSummary(selfCheckOn), onClick = onSelfCheck, below = true,
+                    selected = selected == PageRowKeys.SELF_CHECK, icon = AppIcons.Brain, hue = RowHue.coral,
                 )
             }
         }
         item { RingsSection(stringResource(R.string.you_row_appearance)) }
         item { AppearanceCard(appTheme, onAppTheme) }
-        item {
-            RingsRows {
-                RingsRow(
-                    stringResource(R.string.ai_title), AiCopy.rowSummary(aiState), onClick = onAi, below = true,
-                    selected = selected == PageRowKeys.AI,
-                )
-                RingsRow(
-                    stringResource(R.string.selfcheck_title), SelfCheckCopy.rowSummary(selfCheckOn), onClick = onSelfCheck, below = true, divider = false,
-                    selected = selected == PageRowKeys.SELF_CHECK,
-                )
-            }
-        }
         item { RingsSection(stringResource(R.string.you_section_help)) }
         item {
             RingsRows {
@@ -229,14 +262,16 @@ fun YouPage(
                 RingsRow(
                     stringResource(R.string.you_row_updates), UpdateCopy.summary(updates, installedVersion, now), onClick = onUpdates,
                     below = true, divider = false, selected = selected == PageRowKeys.UPDATES, dot = updateWaiting,
+                    icon = AppIcons.DownloadSimple, hue = RowHue.cyan,
                 )
                 RingsRow(
                     stringResource(R.string.you_row_diagnostics), pluralStringResource(R.plurals.you_diagnostics_line, logLines, logLines),
                     onClick = onDiagnostics, below = true, selected = selected == PageRowKeys.DIAGNOSTICS,
+                    icon = AppIcons.Bug, hue = RowHue.grey,
                 )
                 if (onSampleData != null) RingsRow(
                     stringResource(R.string.you_row_sample_data), stringResource(R.string.you_row_sample_data_note), onClick = onSampleData,
-                    below = true,
+                    below = true, icon = AppIcons.Flask, hue = RowHue.grey,
                 )
             }
         }
@@ -251,18 +286,105 @@ fun YouPage(
 }
 
 /**
- * Appearance in place (T-You): the four themes as pills, the chosen one filled with the ink, a pick applying at once;
- * and the note that widgets keep their look.
+ * The profile at the top of the You page: a person in a 56 dp circle, "Your profile" in bold and the age, height and
+ * weight under it, the caret at the end. Opens the profile; tinted while it's open beside the list.
+ */
+@Composable
+private fun ProfileCard(summary: String, onClick: () -> Unit, selected: Boolean) {
+    RingsCard(
+        Modifier.semantics { this.selected = selected },
+        color = if (selected) AppColors.raised else AppColors.glass, onClick = onClick,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(if (AppColors.light) AppColors.control else AppColors.raised), contentAlignment = Alignment.Center) {
+                Icon(AppIcons.User, null, Modifier.size(26.dp), tint = AppColors.ink)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(R.string.you_profile_card_title), color = AppColors.ink, style = RingsType.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(summary, color = AppColors.muted, style = GlowType.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(10.dp))
+            TapCaret(ROW_CARET_ALPHA)
+        }
+    }
+}
+
+/**
+ * The strap under the profile: its battery as a small green ring, its name and the Strap page's state line with the
+ * battery, the caret at the end. Opens the Strap page.
+ */
+@Composable
+private fun StrapCard(name: String?, connection: ConnectionState, sync: SyncState, lastSeen: Long?, onClick: () -> Unit) {
+    // A clock that moves on, so "Synced 2 min ago" stays true while the page is open.
+    val now by produceState(System.currentTimeMillis() / 1000) {
+        while (true) { kotlinx.coroutines.delay(30_000); value = System.currentTimeMillis() / 1000 }
+    }
+    val battery = (connection as? ConnectionState.Connected)?.batteryPercent
+    val state = strapStateLine(connection, sync, lastSeen, now)
+    RingsCard(onClick = onClick) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RingsGauge(
+                (battery ?: 0) / 100f,
+                if (battery != null) AppColors.readable(MetricColors.battery(battery)) else AppColors.muted,
+                Modifier.size(44.dp), stroke = 5.dp,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(name ?: stringResource(R.string.you_strap_title), color = AppColors.ink, style = GlowType.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (battery != null) stringResource(R.string.you_strap_card_line, state, battery) else state,
+                    color = AppColors.muted, style = GlowType.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            TapCaret(ROW_CARET_ALPHA)
+        }
+    }
+}
+
+/**
+ * Appearance in place (W1): the four themes as small previews, each its page with two cards in its own colours and
+ * its name under it, the chosen one outlined in the ink; a pick applies at once. Then the note that widgets keep their look.
  */
 @Composable
 private fun AppearanceCard(selected: AppTheme, onPick: (AppTheme) -> Unit) {
     RingsCard {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AppTheme.entries.forEach { theme ->
                 val on = theme == selected
-                RingsChoice(themeName(theme), on, { if (!on) onPick(theme) })
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        .selectable(on, role = Role.RadioButton) { if (!on) onPick(theme) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ThemeTile(theme, on)
+                    Text(
+                        themeName(theme), color = if (on) AppColors.ink else AppColors.muted, style = GlowType.secondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
         Text(stringResource(R.string.you_appearance_note), color = AppColors.muted, style = GlowType.secondary)
+    }
+}
+
+/** One theme in miniature, in its own colours whatever the theme showing: its page and two card bars, edged in the ink when [on]. */
+@Composable
+private fun ThemeTile(theme: AppTheme, on: Boolean) {
+    val t = AppColors.of(theme)
+    val edge = if (on) AppColors.ink else AppColors.ink.copy(alpha = 0.08f)
+    Canvas(Modifier.fillMaxWidth().height(58.dp)) {
+        val r = CornerRadius(14.dp.toPx())
+        drawRoundRect(t.page, cornerRadius = r)
+        val side = 10.dp.toPx()
+        val bar = Size(size.width - side * 2, 10.dp.toPx())
+        val barR = CornerRadius(4.dp.toPx())
+        drawRoundRect(t.glass, Offset(side, 14.dp.toPx()), bar, barR)
+        drawRoundRect(t.glass, Offset(side, 30.dp.toPx()), bar, barR)
+        val w = (if (on) 2.dp else 1.dp).toPx()
+        drawRoundRect(edge, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r.x - w / 2), style = Stroke(w))
     }
 }

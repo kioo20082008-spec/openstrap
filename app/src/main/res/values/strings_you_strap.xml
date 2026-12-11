@@ -137,4 +137,16 @@
     <string name="you_strap_restart_failed">Couldn\'t restart the strap</string>
     <!-- A strap command that got no answer. -->
     <string name="you_error_no_answer">The strap didn\'t answer. Try again.</string>
+    <!-- The Strap page's sections (W1): the strap's own settings, then how it stays connected. -->
+    <string name="you_strap_section_strap">Strap</string>
+    <string name="you_strap_section_connection">Connection</string>
+    <!-- Under the strap's name on its card: the firmware version. -->
+    <string name="you_strap_firmware_line">Firmware <xliff:g id="version" example="3.27.0.1">%1$s</xliff:g></string>
+    <!-- The strap card's figures under the divider, each a short label over a short value. -->
+    <string name="you_strap_stat_last_charge">Last charge</string>
+    <string name="you_strap_stat_charged_at"><xliff:g id="ago" example="3 days ago">%1$s</xliff:g>, at <xliff:g id="percent" example="98">%2$d</xliff:g>%%</string>
+    <string name="you_strap_stat_charge_none">After the next charge</string>
+    <string name="you_strap_stat_use">Battery use</string>
+    <string name="you_strap_stat_use_value">About <xliff:g id="per_day" example="12">%1$d</xliff:g>%% a day</string>
+    <string name="you_strap_stat_use_none">After a few hours</string>
 </resources>

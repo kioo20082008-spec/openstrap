@@ -6,6 +6,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -139,6 +142,10 @@ fun RingsRow(
     selected: Boolean = false,
     dot: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    /** With an [icon]: the row's hue, its icon drawn in it on a tile of it at 14% ([RowHue]); without, the quiet icon. */
+    hue: Color? = null,
+    /** A short muted value at the row's end, before the caret, beside a value under the title ([below]). */
+    end: String? = null,
 ) {
     Column(Modifier.fillMaxWidth().riseIn()) {
         if (divider) RingDivider()
@@ -157,7 +164,7 @@ fun RingsRow(
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) RingsRowIcon(icon)
+            if (icon != null) RingsRowIcon(icon, hue)
             if (below) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (dot) Row(verticalAlignment = Alignment.CenterVertically) {
                     RowName(title, titleColor)
@@ -166,6 +173,10 @@ fun RingsRow(
                 } else RowName(title, titleColor)
                 if (value != null) Text(value, color = AppColors.muted, style = GlowType.secondary)
             } else RowNameValue(title, titleColor, value.takeIf { trailing == null }, Modifier.weight(1f))
+            if (end != null) {
+                Spacer(Modifier.width(10.dp))
+                Text(end, color = AppColors.muted, style = GlowType.secondary, maxLines = 1)
+            }
             if (trailing != null) {
                 Spacer(Modifier.width(12.dp))
                 trailing()
@@ -177,19 +188,34 @@ fun RingsRow(
     }
 }
 
-/** The least a settings row is tall, so every row is an easy, even tap. */
-internal val RowMinHeight = 52.dp
+/** The least a settings row is tall, so every row is an easy, even tap (W1: 58 dp). */
+internal val RowMinHeight = 58.dp
 
 /** A row whose page is open beside the list. */
 private val RowSelectedTint: Color get() = AppColors.ink.copy(alpha = 0.08f)
 
-/** A row's icon: quiet, 20 dp, on the start side and centred on the row, with the gap to its title after it. */
+/**
+ * A row's icon on the start side, centred on the row, with the gap to its title after it. With a [hue], the W1 tile:
+ * a 32 dp square rounded 10 dp in the hue at 14%, the 18 dp icon in the hue; without, the quiet 20 dp icon.
+ */
 @Composable
-private fun RingsRowIcon(icon: ImageVector) {
-    Box(Modifier.padding(end = 14.dp).width(20.dp), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(20.dp), tint = AppColors.ink.copy(alpha = 0.7f))
+private fun RingsRowIcon(icon: ImageVector, hue: Color? = null) {
+    if (hue != null) {
+        Box(
+            Modifier.padding(end = 12.dp).size(32.dp).clip(RowIconShape).background(hue.copy(alpha = 0.14f), RowIconShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, Modifier.size(18.dp), tint = AppColors.readable(hue))
+        }
+    } else {
+        Box(Modifier.padding(end = 14.dp).width(20.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = AppColors.ink.copy(alpha = 0.7f))
+        }
     }
 }
+
+/** A row's icon tile: rounded 10 dp. */
+private val RowIconShape = RoundedCornerShape(10.dp)
 
 /** Grows in along its width from its start edge, [index] steps (90 ms) after the first. */
 @Composable
@@ -241,6 +267,8 @@ fun RingsSwitchRow(
     divider: Boolean = true,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    /** With an [icon]: its tile's hue, as on [RingsRow]. */
+    hue: Color? = null,
 ) {
     Column(Modifier.fillMaxWidth().riseIn()) {
         if (divider) RingDivider()
@@ -252,7 +280,7 @@ fun RingsSwitchRow(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) RingsRowIcon(icon)
+            if (icon != null) RingsRowIcon(icon, hue)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 RowName(title)
                 if (subtitle != null) Text(subtitle, color = AppColors.muted, style = GlowType.secondary)

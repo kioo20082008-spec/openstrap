@@ -485,12 +485,14 @@ fun PageButton(
     icon: ImageVector? = null,
     size: ButtonSize = ButtonSize.Page,
     onCard: Boolean = false,
+    /** A fill in place of the usual one, such as the card colour for a flat pill on the page. */
+    fill: Color? = null,
 ) {
     // A small button (Row) keeps its 32 dp pill but takes 44 dp to tap: the touch box is taller, the pill inset in it.
     val touch = if (size == ButtonSize.Row) 44.dp else size.height
     val inset = (touch - size.height) / 2
     val shape = RoundedCornerShape(size.height / 2)
-    val fill = when {
+    val pill = fill ?: when {
         primary -> AppColors.ink
         onCard -> AppColors.ink.copy(alpha = 0.10f)
         // W1: a secondary pill on the raised step; the light theme keeps the control tone, its raised is white like the cards.
@@ -502,9 +504,9 @@ fun PageButton(
             .let {
                 if (inset > 0.dp) {
                     (if (enabled) it.detailPress(role = Role.Button, scale = 0.96f, onClick = onClick) else it)
-                        .padding(vertical = inset).clip(shape).background(fill)
+                        .padding(vertical = inset).clip(shape).background(pill)
                 } else {
-                    it.clip(shape).background(fill).let { v -> if (enabled) v.pressClickable(onClick, shape) else v }
+                    it.clip(shape).background(pill).let { v -> if (enabled) v.pressClickable(onClick, shape) else v }
                 }
             }
             .semantics { role = Role.Button }

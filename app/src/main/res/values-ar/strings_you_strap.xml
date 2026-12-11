@@ -89,4 +89,13 @@
     <string name="you_strap_restarting">جارٍ إعادة تشغيل السترب. سيعيد OpenStrap الاتصال عند عودته.</string>
     <string name="you_strap_restart_failed">تعذّرت إعادة تشغيل السترب</string>
     <string name="you_error_no_answer">لم يستجب السترب. حاول مرة أخرى.</string>
+    <string name="you_strap_section_strap">السترب</string>
+    <string name="you_strap_section_connection">الاتصال</string>
+    <string name="you_strap_firmware_line">النظام ⁨%1$s⁩</string>
+    <string name="you_strap_stat_last_charge">آخر شحن</string>
+    <string name="you_strap_stat_charged_at">⁨%1$s⁩، عند ⁨%2$d⁩%%</string>
+    <string name="you_strap_stat_charge_none">يظهر بعد أول شحن</string>
+    <string name="you_strap_stat_use">الاستهلاك</string>
+    <string name="you_strap_stat_use_value">قرابة ⁨%1$d⁩%% يومياً</string>
+    <string name="you_strap_stat_use_none">يظهر بعد كم ساعة</string>
 </resources>
