@@ -66,4 +66,12 @@ class AutoStartTest {
         assertTrue(AutoStart.keepStreaming(emptyList(), line, 120))
         assertFalse(AutoStart.keepStreaming(emptyList(), line, null))
     }
+
+    @Test fun `steps in the last ten minutes mean moving`() {
+        val t = 10_000L
+        assertTrue(AutoStart.moving(listOf(t - 1200 to 500, t - 120 to 540), t))
+        assertFalse(AutoStart.moving(listOf(t - 1200 to 500, t - 120 to 500), t))
+        assertFalse(AutoStart.moving(listOf(t - 1200 to 500), t))
+        assertEquals(AutoStart.PROBE_STILL_EVERY_S, AutoStart.probeEvery(moving = false))
+    }
 }

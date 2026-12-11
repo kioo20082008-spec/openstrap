@@ -44,9 +44,17 @@ object BatteryLog {
         return next.joinToString(",") { "${it.first}:${it.second}" }
     }
 
-    /** Points lost a day over the last [WINDOW_S] of [log] up to [now], or null while it covers under [MIN_SPAN_S]. */
-    fun drain(log: String?, now: Long): BatteryDrain? {
-        val r = parse(log).filter { it.first in (now - WINDOW_S)..now }
+    /**
+     * Points lost a day over the last [WINDOW_S] of [log] up to [now], or null while it covers under [MIN_SPAN_S].
+     * [charge] (when the app saw the last charge end, and the battery then) starts the stretch when the log has
+     * nothing as old: the strap often reports its battery only when it reconnects, so the log alone can hold a single
+     * reading hours after the charge.
+     */
+    fun drain(log: String?, now: Long, charge: LastCharge? = null): BatteryDrain? {
+        val logged = parse(log).filter { it.first in (now - WINDOW_S)..now }
+        val start = charge?.percent?.let { p -> charge.atSeconds to p }
+            ?.takeIf { (at, _) -> at in (now - WINDOW_S)..now && logged.none { it.first <= at } }
+        val r = listOfNotNull(start) + logged
         if (r.size < 2) return null
         val span = r.last().first - r.first().first
         if (span < MIN_SPAN_S) return null

@@ -436,7 +436,7 @@ internal fun StrapHero(
             }
             // How much it loses a day, from the readings since that charge: the check on what drains it.
             StrapStat(stringResource(R.string.you_strap_stat_use), Modifier.weight(1f)) {
-                val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now)
+                val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now, lastCharge)
                 StatValue(
                     if (drain == null) stringResource(R.string.you_strap_stat_use_none)
                     else stringResource(R.string.you_strap_stat_use_value, drain.perDay),

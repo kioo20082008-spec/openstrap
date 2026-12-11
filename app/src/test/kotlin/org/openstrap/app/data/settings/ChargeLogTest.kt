@@ -37,4 +37,9 @@ class ChargeLogTest {
         val log = BatteryLog.append(BatteryLog.append(null, 0, 90, false, false), 3600L, 89, false, false)
         assertNull(BatteryLog.drain(log, 3600L))
     }
+
+    @Test fun `the last charge starts the drain when the log holds one reading`() {
+        val log = BatteryLog.append(null, 6 * 3600L, 94, charging = false, charged = false)
+        assertEquals(BatteryDrain(24, 6), BatteryLog.drain(log, 6 * 3600L, LastCharge(0, 100)))
+    }
 }

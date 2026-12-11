@@ -10,6 +10,27 @@ object AutoStart {
     /** While idle, live heart rate is sampled for [PROBE_S] every [PROBE_EVERY_S], unless effort keeps it streaming. */
     const val PROBE_EVERY_S = 300L
     const val PROBE_S = 30L
+    /**
+     * With no new steps for [STILL_S] (sitting, asleep, the strap on a table), probes come only this often: every live
+     * stream lights the heart-rate sensor and the radio, and a still body rarely starts a workout. Once steps come
+     * back, [PROBE_EVERY_S] again; on the charger, none.
+     */
+    const val PROBE_STILL_EVERY_S = 20 * 60L
+    const val STILL_S = 10 * 60L
+
+    /** How long to the next probe: [PROBE_EVERY_S] while [moving], [PROBE_STILL_EVERY_S] when still. */
+    fun probeEvery(moving: Boolean): Long = if (moving) PROBE_EVERY_S else PROBE_STILL_EVERY_S
+
+    /**
+     * Whether the step totals [steps] (epoch seconds, today's total; the strap reports them as they change) went up in
+     * the [STILL_S] before [now].
+     */
+    fun moving(steps: List<Pair<Long, Int>>, now: Long): Boolean {
+        val last = steps.lastOrNull() ?: return false
+        if (last.first < now - STILL_S) return false
+        val before = steps.lastOrNull { it.first < now - STILL_S } ?: steps.first()
+        return last.second > before.second
+    }
     /** Steps a minute that mean walking with purpose: worth streaming heart rate at once. */
     const val BRISK_STEPS = 90
     const val RUN_STEPS = 140

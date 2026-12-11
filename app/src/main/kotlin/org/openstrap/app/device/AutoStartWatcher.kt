@@ -126,12 +126,14 @@ internal class AutoStartWatcher(
                 val cadence = cadence(t)
                 val snapshot = synchronized(idleReadings) { idleReadings.toList() }
                 val hot = AutoStart.keepStreaming(snapshot.filter { it.first >= t - 60 }, threshold, cadence)
+                // No probes on the charger, and few while still: each one wakes the sensor and the radio.
+                val charging = (strap.connection.value as? ConnectionState.Connected)?.charging == true
                 val stream = when {
                     t < probeUntil || hot -> true
-                    t >= nextProbe -> { probeUntil = t + AutoStart.PROBE_S; true }
+                    t >= nextProbe && !charging -> { probeUntil = t + AutoStart.PROBE_S; true }
                     else -> false
                 }
-                if (stream && !hot && t >= nextProbe) nextProbe = t + AutoStart.PROBE_EVERY_S
+                if (stream && !hot && t >= nextProbe) nextProbe = t + AutoStart.probeEvery(AutoStart.moving(idleSteps, t))
                 if (stream != streaming) log("auto-start: ${if (stream) "streaming" else "probe over"}${if (hot) " (effort)" else ""}")
                 streaming = stream
                 strap.setEffortWatch(stream)
