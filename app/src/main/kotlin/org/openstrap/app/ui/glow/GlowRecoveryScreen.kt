@@ -399,7 +399,7 @@ private fun HeaderStat(label: String, s: BodySignal?, onClick: () -> Unit) {
                     style = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, textDirection = TextDirection.Ltr),
                 )
                 if (value != null && metric != null && metric.unit.isNotEmpty()) {
-                    Text(" " + metric.unit, Modifier.padding(bottom = 3.dp), color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+                    Text(metric.unit, Modifier.padding(start = 4.dp, bottom = 3.dp), color = AppColors.muted, style = GlowType.caption, maxLines = 1)
                 }
             }
         }
@@ -577,7 +577,7 @@ private fun HrvNightsChart(points: List<Pair<Int, Float>>, normal: History.Norma
                         Metric.Hrv.format(last), color = AppColors.ink, maxLines = 1,
                         style = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, textDirection = TextDirection.Ltr),
                     )
-                    Text(" " + Metric.Hrv.unit, color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+                    Text(Metric.Hrv.unit, Modifier.padding(start = 4.dp), color = AppColors.muted, style = GlowType.caption, maxLines = 1)
                 }
             }
         }

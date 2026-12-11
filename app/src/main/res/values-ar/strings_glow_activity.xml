@@ -107,4 +107,5 @@
     <string name="glow_activity_fitness_42">اللياقة (42 يوم)</string>
     <string name="glow_activity_fatigue_7">الإجهاد (7 أيام)</string>
     <string name="glow_activity_more_facts">مؤشرات اللياقة</string>
+    <string name="glow_activity_recent_workouts">آخر التمارين</string>
 </resources>

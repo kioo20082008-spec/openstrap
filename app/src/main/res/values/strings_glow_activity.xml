@@ -260,4 +260,6 @@
     <string name="glow_activity_fatigue_7">Fatigue (7 days)</string>
     <!-- W1 Activity: the title of the list with VO2 max and Time to recover. -->
     <string name="glow_activity_more_facts">Fitness markers</string>
+    <!-- Title of the Activity tab's card listing the latest workouts. -->
+    <string name="glow_activity_recent_workouts">Recent workouts</string>
 </resources>

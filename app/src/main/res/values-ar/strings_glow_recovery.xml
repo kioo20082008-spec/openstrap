@@ -16,7 +16,7 @@
     <string name="glow_recovery_recharged">امتلأت</string>
     <string name="glow_recovery_drained">استُهلكت</string>
     <string name="glow_recovery_resting_hr">نبض الراحة</string>
-    <string name="glow_recovery_hrv">HRV</string>
+    <string name="glow_recovery_hrv">تقلّب النبض</string>
     <string name="glow_recovery_skin_temperature">حرارة الجلد</string>
     <string name="glow_recovery_breathing_rate">معدل التنفس</string>
     <string name="glow_recovery_blood_oxygen">أكسجين الدم</string>

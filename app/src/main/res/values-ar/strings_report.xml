@@ -21,7 +21,7 @@
     <string name="report_asleep">النوم في الليلة</string>
     <string name="report_min">د</string>
     <string name="report_rhr">نبض الراحة</string>
-    <string name="report_hrv">HRV</string>
+    <string name="report_hrv">تقلّب النبض</string>
     <string name="report_load">الحمل اليومي</string>
     <string name="report_best">أفضل يوم</string>
     <string name="report_worst">أصعب يوم</string>

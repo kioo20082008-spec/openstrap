@@ -318,7 +318,7 @@ private fun WorkoutsList(
         workouts.count { dayOf(it) in from..date } to (today + before.take((LISTED_WORKOUTS - today.size).coerceAtLeast(0)))
     }
     val now = LocalDate.now()
-    W1Card(stringResource(R.string.glow_activity_workouts), pluralStringResource(R.plurals.glow_activity_workouts_week, week, week)) {
+    W1Card(stringResource(R.string.glow_activity_recent_workouts), pluralStringResource(R.plurals.glow_activity_workouts_week, week, week)) {
         suggestion?.let { SuggestionRow(it, onSave, onDismiss, divider = true) }
         if (shown.isEmpty()) ListRow(
             stringResource(R.string.glow_activity_no_workouts), MetricColors.heart, null,

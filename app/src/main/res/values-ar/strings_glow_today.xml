@@ -27,7 +27,7 @@
     <string name="glow_today_sync_now">زامن الآن</string>
     <string name="glow_today_body_morning">جسمك هذا الصباح</string>
     <string name="glow_today_resting_hr">نبض الراحة</string>
-    <string name="glow_today_hrv">HRV</string>
+    <string name="glow_today_hrv">تقلّب النبض</string>
     <string name="glow_today_blood_oxygen">أكسجين الدم</string>
     <string name="glow_today_breathing_rate">معدل التنفس</string>
     <string name="glow_today_right_now">الآن</string>

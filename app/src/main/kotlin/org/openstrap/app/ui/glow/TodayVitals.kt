@@ -99,7 +99,8 @@ private fun VitalRow(v: Vital, onClick: () -> Unit) {
             Row(Modifier.width(72.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Start) {
                 Text(value ?: "–", color = AppColors.ink, style = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, textDirection = TextDirection.Ltr), maxLines = 1)
                 if (value != null && v.metric.unit.isNotEmpty()) {
-                    Text(" " + v.metric.unit, color = AppColors.muted, style = GlowType.caption, maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(v.metric.unit, color = AppColors.muted, style = GlowType.caption, maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
                 }
             }
         }

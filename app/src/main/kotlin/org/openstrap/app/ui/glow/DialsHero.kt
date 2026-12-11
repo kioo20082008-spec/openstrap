@@ -101,7 +101,7 @@ internal fun DialsHero(
         }
         // One card for what to do with the day, then its list: Energy's bar and the plan's own header said it all again.
         Spacer(Modifier.height(10.dp))
-        RingAdviceCard(planTitle, planNote, RingColors.Energy, Modifier.riseOnShow(2))
+        AdviceCard(planTitle, planNote, planChip, Modifier.riseOnShow(2))
         if (plan.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Box(Modifier.riseOnShow(3)) { PlanCard(plan) }
@@ -136,6 +136,19 @@ private fun Dial(
         Spacer(Modifier.height(10.dp))
         Text(label, color = AppColors.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1)
         if (note != null) Text(note, color = Muted, style = GlowType.caption, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** What to do with the day (the W1 design): a dark card, the title with the plan's chip beside it, the note under. */
+@Composable
+private fun AdviceCard(title: String, note: String, chip: String?, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().ringCard().padding(horizontal = 18.dp, vertical = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), color = AppColors.ink, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            if (chip != null) StatusPill(chip, RingColors.Recovery)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(note, color = Muted, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

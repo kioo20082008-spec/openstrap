@@ -8,7 +8,7 @@
     <string name="core_tab_vs_yesterday_down">⁨−%1$d⁩ مقارنة بالأمس</string>
     <string name="core_tab_same_as_yesterday">مثل الأمس</string>
     <string name="core_tab_learning_nights">نتعلّم معدلك، ⁨%1$d⁩ من ⁨%2$d⁩ ليالٍ</string>
-    <string name="core_tab_factor_hrv">HRV</string>
+    <string name="core_tab_factor_hrv">تقلّب النبض</string>
     <string name="core_tab_factor_resting_hr">نبض الراحة</string>
     <string name="core_tab_factor_sleep">نوم الليلة الماضية</string>
     <string name="core_tab_factor_sleep_balance">النوم في الليالي الأخيرة</string>
@@ -17,7 +17,7 @@
     <string name="core_tab_factor_previous_load">جهد الأمس</string>
     <string name="core_tab_factor_blood_oxygen">أكسجين الدم</string>
     <string name="core_tab_factor_recovery_index">متى هدأ قلبك</string>
-    <string name="core_tab_phrase_hrv">HRV</string>
+    <string name="core_tab_phrase_hrv">تقلّب النبض</string>
     <string name="core_tab_phrase_resting_hr">نبض الراحة</string>
     <string name="core_tab_phrase_sleep">نوم الليلة الماضية</string>
     <string name="core_tab_phrase_sleep_balance">النوم في الليالي الأخيرة</string>

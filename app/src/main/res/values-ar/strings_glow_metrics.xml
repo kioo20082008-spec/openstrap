@@ -10,7 +10,7 @@
     <string name="glow_metrics_habit_age">عمر عاداتك</string>
     <string name="glow_metrics_heart_rate">النبض</string>
     <string name="glow_metrics_resting_heart_rate">نبض الراحة</string>
-    <string name="glow_metrics_hrv">HRV</string>
+    <string name="glow_metrics_hrv">تقلّب النبض</string>
     <string name="glow_metrics_blood_oxygen">أكسجين الدم</string>
     <string name="glow_metrics_skin_temperature">حرارة الجلد</string>
     <string name="glow_metrics_breathing_rate">معدل التنفس</string>
