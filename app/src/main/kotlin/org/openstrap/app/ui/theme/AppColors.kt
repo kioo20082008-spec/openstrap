@@ -153,17 +153,20 @@ object AppColors {
 
     private val NavyPage = Color(0xFF14213D)
 
-    /** The vessel design's navy: a deep sky from #111A36 to #090D1C with cream ink; cards are faint glass, rows hairlines. */
+    /**
+     * The default look (the W1 design): a flat graphite page with no glow or grain, solid cards one step up, cool white
+     * ink. The theme keeps its old name, Navy, so the stored setting carries over.
+     */
     private val Navy = ThemeColors(
         light = false,
-        skyTop = Color(0xFF111A36), skyMid = Color(0xFF0B1124), skyLow = Color(0xFF090D1C),
-        glow = 1f, grain = 0f,
-        page = Color(0xFF090D1C), stage = Color(0xFF070A16),
-        ink = Color(0xFFF4EDE0), mutedAlpha = 0.6f, onInk = NavyPage,
-        glass = Color.White.copy(alpha = 0.055f), hairline = Color(0xFFF4EDE0).copy(alpha = 0.11f), list = Color.White.copy(alpha = 0.05f),
-        control = Color(0xFF1A1F31), raised = Color(0xFF232C4A),
-        nav = Color(0xFF141A2E).copy(alpha = 0.94f), sheet = Color(0xFF151D38).copy(alpha = 0.96f),
-        scrim = Color(0xFF03050C).copy(alpha = 0.62f), ring = Color.White.copy(alpha = 0.25f),
+        skyTop = Color(0xFF0B0D10), skyMid = Color(0xFF0B0D10), skyLow = Color(0xFF0B0D10),
+        glow = 0f, grain = 0f,
+        page = Color(0xFF0B0D10), stage = Color(0xFF07080A),
+        ink = Color(0xFFF3F5F7), mutedAlpha = 0.56f, onInk = Color(0xFF0B0D10),
+        glass = Color(0xFF15191F), hairline = Color(0xFF1E242C), list = Color(0xFF15191F),
+        control = Color(0xFF1E242C), raised = Color(0xFF252B34),
+        nav = Color(0xFF0B0D10).copy(alpha = 0.96f), sheet = Color(0xFF15191F).copy(alpha = 0.98f),
+        scrim = Color.Black.copy(alpha = 0.6f), ring = Color.White.copy(alpha = 0.22f),
     )
 
     /** True black for OLED screens: the glow held low, less grain, near-white ink. */

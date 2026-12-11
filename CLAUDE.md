@@ -18,7 +18,8 @@ screenshot) before building a new look, and keep to the premium direction below.
   `data.*`, `widget.*`, `presentation.*`, `*DayViewModel*`, `ui.dashboard.*`, `*EnergyFlask*` only). The app updates itself
   from those releases (every 3 h, UNMETERED, installs once per tag and only when no workout is recording). The debug
   keystore `app/redesign-debug.keystore` is fixed so updates install in place; it is public in the repo, so moving it to
-  GitHub Secrets is an open decision for the owner.
+  GitHub Secrets was discussed: the owner keeps it as is for now (it only matters if the app is shared with others; a new key
+  would need a reinstall, so a backup first).
 - A new push cancels the in-progress run: wait for CI to finish before pushing again. After a push, poll with
   `gh run list -R kioo20082008-spec/openstrap -w APK|Tests -L 1` and read failures with `gh run view <id> --log-failed`.
   A failing build is usually a resource error (escape `'` as `\'` in values XML) or a test that asserted the old layout.
@@ -33,7 +34,13 @@ screenshot) before building a new look, and keep to the premium direction below.
 
 ## Design rules
 
-- Palette: Navy `#14213D`, Cream `#F4EDE0`, Coral `#FF6B5B`. Fully **Arabic RTL**, font **Almarai**, **Western digits**
+- **Current look (W1, Dec 2026, chosen by the owner from mockups inspired by WHOOP):** the default theme (still `AppTheme.Navy`,
+  shown as "داكن") is a flat graphite page `#0B0D10`, solid cards `#15191F`, hairlines `#1E242C`, ink `#F3F5F7`, no glow or
+  grain. Today's hero is three dials side by side (Sleep, Recovery, Energy, `Dial` in `DialsHero.kt`), then the advice and
+  plan cards, then the body-signals card against the 30-day normal (`TodayVitals.kt`). Other tabs still have the older look:
+  mock them in the W1 style before rebuilding. The owner rejected the vessel design, horizon/instrument/sentence/day-ribbon
+  ideas and plain stat-tile layouts as too generic or too simple.
+- Older palette: Navy `#14213D`, Cream `#F4EDE0`, Coral `#FF6B5B`. Fully **Arabic RTL**, font **Almarai**, **Western digits**
   (`LatinDigits`, locale `nu-latn`; the Application context is deliberately not wrapped, only `MainActivity.attachBaseContext`).
 - The look: sky gradient + grain (`ui/glow/Sky.kt`), flat glass cards (`GlowCard.kt`: white 5.5% fill, 10% hairline), thin
   numerals (Inter ExtraLight, in `Ltr { }`), hairline gauges, a glowing point. Today's hero is the **Energy flask**
@@ -72,7 +79,7 @@ screenshot) before building a new look, and keep to the premium direction below.
 
 - Owner's choice pending: which features to build next (breathing with a strap buzz; an emulated smart alarm, since the strap
   reports `smartSupported=false`; prayer-time buzz, Umm al-Qura; post-workout HR recovery, the `recovery_hr` table is unused;
-  move reminder; morning readiness buzz; Ramadan mode) and the keystore decision above.
+  move reminder; morning readiness buzz; Ramadan mode) not the keystore (decided: keep it).
 - Shadow-mode idea not done: deep-sleep-only HRV window; storing the false-step correction per day so history agrees.
 - Compare readings against Zepp / Google Health for a week and report differences (Google Health was the reference for sleep
   timing earlier).

@@ -175,4 +175,6 @@
     <string name="glow_today_edit_pin">Pin</string>
     <!-- The chip once the card is pinned. One short word. -->
     <string name="glow_today_edit_pinned">Pinned</string>
+    <!-- Today's vitals card: a body signal with no reading yet today. -->
+    <string name="glow_today_vitals_waiting">No reading yet today</string>
 </resources>

@@ -82,4 +82,5 @@
     <string name="glow_today_edit_note">ثبّت حتى بطاقتين تحت البطاقة العلوية، أو أخفِ ما لا تحتاجه.</string>
     <string name="glow_today_edit_pin">تثبيت</string>
     <string name="glow_today_edit_pinned">مثبّتة</string>
+    <string name="glow_today_vitals_waiting">ما فيه قراءة اليوم للحين</string>
 </resources>

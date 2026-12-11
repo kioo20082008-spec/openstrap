@@ -28,7 +28,7 @@ class AppColorsTest {
         assertEquals(AppPalette.Navy, AppColors.ink)
         AppColors.theme = AppTheme.Navy
         assertFalse(AppColors.light)
-        assertEquals(Color(0xFFF4EDE0), AppColors.ink)
+        assertEquals(Color(0xFFF3F5F7), AppColors.ink)
     }
 
     @Test fun `ink reads on its own page in every theme`() {

@@ -262,7 +262,9 @@ fun GlowTodayScreen(
             // Recovery's wide card only repeats the Recovery ring above (which opens the same detail): out unless you pinned
             // it, and Edit Today's Recovery switch is that pin. No moment is given to [applyEdits]: the hero is the flask at
             // every moment, so a pinned Recovery card is never "the hero's subject" to drop.
-            val shownEdits = if (TodayCard.Recovery in edits.pinned) edits else edits.copy(hidden = edits.hidden + TodayCard.Recovery)
+            // The morning body card repeats the vitals card under the dials, so it is always out.
+            val shownEdits = (if (TodayCard.Recovery in edits.pinned) edits else edits.copy(hidden = edits.hidden + TodayCard.Recovery))
+                .let { it.copy(hidden = it.hidden + TodayCard.BodyMorning) }
             val slots = varyLooks(applyEdits(todayCards(moment, facts, morning), shownEdits, null, unavailable), looksFor, live, wide, across)
             val panes = todayPanes(slots, across)
             GlowScreenList(contentPadding, list) {
@@ -300,7 +302,7 @@ fun GlowTodayScreen(
                                             running, onOpenRunning, liveHero, onStartSport, onOtherSport, onPair, onSyncNow,
                                             onOpenRecovery, onOpenWorkout, onRetryRecovery,
                                             onOpenScore = { onOpen(org.openstrap.app.ui.dashboard.Detail.OfScore(it)) },
-                                            usualSteps = usualSteps,
+                                            usualSteps = usualSteps, history = history, onOpenMetric = onOpenMetric,
                                         )
                                         TodayCard.EditToday -> EditTodayButton({ editing = true })
                                         else -> TodayRow(slot, ctx, healthspan, history, checkIn, onCheckIn, onOpenMetric,
@@ -454,6 +456,9 @@ private fun Hero(
     onOpenScore: (org.openstrap.app.ui.dashboard.Score) -> Unit,
     /** Your usual steps by each hour, for the coach's pace. */
     usualSteps: List<Float>? = null,
+    /** Per-day history, for the vitals' normals. */
+    history: DailyHistory? = null,
+    onOpenMetric: (Metric) -> Unit = {},
 ) {
     val onOpenCharge = { onOpenScore(org.openstrap.app.ui.dashboard.Score.Energy) }
     // Every hero is as high as its content with the card padding around it. The floor is only a Wide's height, under
@@ -489,7 +494,7 @@ private fun Hero(
             // The redesign: the Energy flask and plan at every moment of the day, unless Recovery failed to work out.
             HeroKind.Waking, HeroKind.Midday, HeroKind.NoSleep, HeroKind.Window, HeroKind.After, HeroKind.Evening ->
                 if (ctx.recoveryFailure != null) WakingHero(ctx, lightAngle, { onOpenScore(org.openstrap.app.ui.dashboard.Score.Recovery) }, onRetryRecovery, m)
-                else DialsToday(ctx, bedtime, onOpenScore, onOtherSport, usualSteps, running != null)
+                else DialsToday(ctx, bedtime, onOpenScore, onOtherSport, usualSteps, running != null, history, onOpenMetric)
             HeroKind.During -> (running ?: lastRunning.value)?.let { DuringHero(it, onOpenRunning, liveHero, m) }
         }
     }
@@ -499,7 +504,7 @@ private fun Hero(
 @Composable
 private fun DialsToday(
     ctx: TodayContext, bedtime: LocalTime?, onOpenScore: (org.openstrap.app.ui.dashboard.Score) -> Unit, onOtherSport: () -> Unit,
-    usualSteps: List<Float>?, recording: Boolean,
+    usualSteps: List<Float>?, recording: Boolean, history: DailyHistory?, onOpenMetric: (Metric) -> Unit,
 ) {
     val score = ctx.recoveryShown.value
     val goal = LocalGoals.current.steps
@@ -554,6 +559,8 @@ private fun DialsToday(
         onSleep = { onOpenScore(org.openstrap.app.ui.dashboard.Score.Sleep) },
         emptyNote = ctx.waiting,
     )
+    // The W1 design's body signals against your normal, under the dials. The heart-rate card further down stays.
+    TodayVitalsCard(ctx.state, history, onOpenMetric)
     // The coach, read afresh with every reading: live heart rate, the stress minutes, steps, the battery.
     val (battery, charging) = LocalStrapBattery.current
     val tips = org.openstrap.app.presentation.Coach.tips(

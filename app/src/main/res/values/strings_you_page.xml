@@ -47,7 +47,7 @@
     <!-- Under the picker's title. -->
     <string name="you_appearance_note">Changes every page at once. Widgets keep their own look.</string>
     <!-- The four colour themes, short names. OLED is a kind of phone screen, keep it as it is. -->
-    <string name="you_theme_navy">Navy</string>
+    <string name="you_theme_navy">Graphite</string>
     <string name="you_theme_oled">OLED black</string>
     <string name="you_theme_cream">Cream light</string>
     <string name="you_theme_dusk">Warm dusk</string>

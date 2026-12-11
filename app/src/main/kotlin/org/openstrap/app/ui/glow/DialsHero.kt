@@ -80,15 +80,24 @@ internal fun DialsHero(
 ) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         val energyTitle = stringResource(R.string.glow_today_energy_title)
-        Box(Modifier.fillMaxWidth().bounceClick(onClick = onEnergy).padding(top = 12.dp, bottom = 14.dp), contentAlignment = Alignment.TopCenter) {
-            TripleRings(energy, recovery, sleep, word = if (energy.level == null) emptyNote ?: energyTitle else energyTitle)
-        }
-        // The rings' three figures as cards, each with its own bar: Energy, Recovery, Sleep.
-        // Each carries a word for its level, so the hue is never the only thing that says it.
-        Row(Modifier.riseOnShow(1).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RingStatCard(energyTitle, energy.level, RingColors.Energy, onEnergy, Modifier.weight(1f).fillMaxHeight(), AppIcons.Lightning, word = energy.word, empty = emptyNote)
-            RingStatCard(labels.second, recovery, RingColors.Recovery, onRecovery, Modifier.weight(1f).fillMaxHeight(), AppIcons.HeartFill, word = LevelWord.of(recovery), empty = emptyNote)
-            RingStatCard(labels.third, sleep, RingColors.Sleep, onSleep, Modifier.weight(1f).fillMaxHeight(), AppIcons.MoonFill, word = LevelWord.of(sleep), empty = emptyNote)
+        // Three dials side by side (the W1 design): Sleep, Recovery and Energy, each with its level word under its
+        // name, so the hue is never the only thing that says it. Start to end, so in Arabic Sleep sits on the right.
+        Row(
+            Modifier.riseOnShow(0).fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top,
+        ) {
+            Dial(
+                labels.third, sleep?.toString(), "%", (sleep ?: 0) / 100f, RingColors.Sleep, DialSize, DialStroke, DialNumber, onSleep,
+                note = if (sleep == null) emptyNote else LevelWord.of(sleep), modifier = Modifier.weight(1f),
+            )
+            Dial(
+                labels.second, recovery?.toString(), "%", (recovery ?: 0) / 100f, RingColors.Recovery, DialSize, DialStroke, DialNumber, onRecovery,
+                note = if (recovery == null) emptyNote else LevelWord.of(recovery), modifier = Modifier.weight(1f),
+            )
+            Dial(
+                energyTitle, energy.level?.toString(), null, (energy.level ?: 0) / 100f, RingColors.Energy, DialSize, DialStroke, DialNumber, onEnergy,
+                note = if (energy.level == null) emptyNote else energy.word, modifier = Modifier.weight(1f),
+            )
         }
         // One card for what to do with the day, then its list: Energy's bar and the plan's own header said it all again.
         Spacer(Modifier.height(10.dp))
@@ -101,8 +110,11 @@ internal fun DialsHero(
 }
 
 @Composable
-private fun Dial(label: String, value: String?, unit: String?, share: Float, color: Color, size: Dp, stroke: Dp, number: TextUnit, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Dial(
+    label: String, value: String?, unit: String?, share: Float, color: Color, size: Dp, stroke: Dp, number: TextUnit, onClick: () -> Unit,
+    note: String? = null, modifier: Modifier = Modifier,
+) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(size)) {
                 val w = stroke.toPx()
@@ -122,9 +134,15 @@ private fun Dial(label: String, value: String?, unit: String?, share: Float, col
             )
         }
         Spacer(Modifier.height(10.dp))
-        Text(label, color = AppColors.ink, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+        Text(label, color = AppColors.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+        if (note != null) Text(note, color = Muted, style = GlowType.caption, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
+
+/** The W1 dials: three across a phone, each 104 dp with an 8 dp ring. */
+private val DialSize = 104.dp
+private val DialStroke = 8.dp
+private val DialNumber = 28.sp
 
 @Composable
 private fun PlanCard(items: List<PlanItem>) {
