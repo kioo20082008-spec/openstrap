@@ -16,3 +16,41 @@ object ChargeLog {
     fun charged(previous: Int?, percent: Int, charging: Boolean): Boolean =
         charging || (previous != null && percent - previous >= JUMP)
 }
+
+/** How fast the strap's battery goes down: [perDay] points a day, worked out over the last [hours] since a charge. */
+data class BatteryDrain(val perDay: Int, val hours: Int)
+
+/**
+ * The battery readings since the last charge, kept as "epoch:percent" pairs (newest last) so the app can say how much
+ * the strap loses a day. A charge starts the log again; only the last [WINDOW_S] counts toward the drain.
+ */
+object BatteryLog {
+    const val WINDOW_S = 24 * 3600L
+    /** Shorter than this and a point or two of rounding would swing the daily figure too far. */
+    const val MIN_SPAN_S = 4 * 3600L
+    private const val KEEP_S = 2 * WINDOW_S
+
+    fun parse(log: String?): List<Pair<Long, Int>> =
+        log.orEmpty().split(',').mapNotNull { e ->
+            val at = e.substringBefore(':', "").toLongOrNull() ?: return@mapNotNull null
+            val p = e.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
+            at to p
+        }
+
+    /** [log] with the reading [percent] at [at] added; a [charged] reading starts it again, and one while charging isn't kept. */
+    fun append(log: String?, at: Long, percent: Int, charging: Boolean, charged: Boolean): String {
+        val kept = if (charged) emptyList() else parse(log).filter { it.first >= at - KEEP_S && it.first <= at }
+        val next = if (charging) kept else kept + (at to percent)
+        return next.joinToString(",") { "${it.first}:${it.second}" }
+    }
+
+    /** Points lost a day over the last [WINDOW_S] of [log] up to [now], or null while it covers under [MIN_SPAN_S]. */
+    fun drain(log: String?, now: Long): BatteryDrain? {
+        val r = parse(log).filter { it.first in (now - WINDOW_S)..now }
+        if (r.size < 2) return null
+        val span = r.last().first - r.first().first
+        if (span < MIN_SPAN_S) return null
+        val lost = (r.first().second - r.last().second).coerceAtLeast(0)
+        return BatteryDrain(Math.round(lost * WINDOW_S.toDouble() / span).toInt(), (span / 3600).toInt())
+    }
+}

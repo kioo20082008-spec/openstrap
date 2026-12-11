@@ -146,6 +146,7 @@ fun DeviceScreen(
     val connection by vm.connection.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
     val lastCharge by vm.lastCharge.collectAsStateWithLifecycle()
+    val batteryLog by vm.batteryLog.collectAsStateWithLifecycle()
     val scan by vm.scan.collectAsStateWithLifecycle()
     val info by vm.info.collectAsStateWithLifecycle()
     val calls by vm.buzzOnCalls.collectAsStateWithLifecycle()
@@ -199,7 +200,7 @@ fun DeviceScreen(
             item { PairPanel(vm, scan, onRequestBluetooth) }
             return@ScreenList
         }
-        item { StrapHero(device.name, preview?.connection ?: connection, preview?.sync ?: sync, preview?.lastSeen ?: lastSeen, lastCharge) }
+        item { StrapHero(device.name, preview?.connection ?: connection, preview?.sync ?: sync, preview?.lastSeen ?: lastSeen, lastCharge, batteryLog) }
         val failed = connection as? ConnectionState.Failed
         if (failed?.keyRejected == true) item { KeyRejectedPanel(failed.reason, onPairAgain = vm::forget) }
         else item {
@@ -357,6 +358,7 @@ private fun KeepConnectedRow(vm: DeviceViewModel, keepConnected: KeepConnected, 
 internal fun StrapHero(
     name: String, connection: ConnectionState, sync: SyncState, lastSeen: Long?,
     lastCharge: org.openstrap.app.data.settings.LastCharge? = null,
+    batteryLog: String? = null,
 ) {
     val connected = connection as? ConnectionState.Connected
     val battery = connected?.batteryPercent
@@ -396,6 +398,13 @@ internal fun StrapHero(
                         lastCharge.percent != null -> stringResource(R.string.you_strap_last_charged_at, chargedAgo, lastCharge.percent)
                         else -> stringResource(R.string.you_strap_last_charged, chargedAgo)
                     },
+                    color = AppColors.muted, style = GlowType.secondary,
+                )
+                // How much it loses a day, from the readings since that charge: the check on what drains it.
+                val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now)
+                Text(
+                    if (drain == null) stringResource(R.string.you_strap_drain_none)
+                    else stringResource(R.string.you_strap_drain, drain.perDay, drain.hours),
                     color = AppColors.muted, style = GlowType.secondary,
                 )
             }

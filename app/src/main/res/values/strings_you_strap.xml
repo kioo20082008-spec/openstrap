@@ -20,6 +20,8 @@
     <!-- The time is how long ago, in lower case, "18 min ago". -->
     <string name="you_strap_last_charged">Last charged <xliff:g id="ago" example="3 days ago">%1$s</xliff:g></string>
     <string name="you_strap_last_charged_at">Last charged <xliff:g id="ago" example="3 days ago">%1$s</xliff:g>, at <xliff:g id="percent" example="98">%2$d</xliff:g>%%</string>
+    <string name="you_strap_drain">Battery use: about <xliff:g id="per_day" example="12">%1$d</xliff:g>%% a day (over <xliff:g id="hours" example="18">%2$d</xliff:g> h)</string>
+    <string name="you_strap_drain_none">Battery use: shows after a few hours of readings</string>
     <string name="you_strap_last_charged_none">Last charge: not seen yet, it shows after the next one</string>
     <string name="you_strap_state_last_seen">Last seen <xliff:g id="ago" example="18 min ago">%1$s</xliff:g></string>
     <string name="you_strap_state_not_connected">Not connected</string>

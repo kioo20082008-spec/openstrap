@@ -66,6 +66,7 @@ internal class LiveHeartRateStream(
     fun setWorkoutActive(active: Boolean) {
         if (active == workoutActive) return
         workoutActive = active
+        link.gatt?.setFast(GattClient.FAST_WORKOUT, active)
         log(if (active) "workout started: live hr stays on in the background" else "workout ended")
         refresh()
     }
@@ -113,6 +114,8 @@ internal class LiveHeartRateStream(
         liveHeartRate.value = null
         val s = link.activeSession ?: return
         val client = link.gatt ?: return
+        // A reconnect brings a new client: a workout still recording asks it for the fast link again.
+        if (workoutActive) client.setFast(GattClient.FAST_WORKOUT, true)
         liveJob = scope.launch {
             try {
                 listen(s, client)

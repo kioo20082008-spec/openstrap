@@ -703,6 +703,7 @@ class StrapManager(
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenStrap:firmware").apply { acquire(30 * 60_000L) }
         try {
             // A failure is logged and handed on to the Firmware page. A cancellation is rethrown by catching as it came.
+            client.setFast(GattClient.FAST_FIRMWARE, true)
             catching {
                 if (live.isRunning) live.pause()
                 val link = GattDfuLink(client)
@@ -716,6 +717,7 @@ class StrapManager(
                 log("dfu: installed, strap is restarting")
             }.onFailure { log("dfu failed: ${it.message}") }.getOrThrow()
         } finally {
+            client.setFast(GattClient.FAST_FIRMWARE, false)
             firmwareUpdating.value = false
             if (wake.isHeld) wake.release()
         }

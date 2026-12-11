@@ -74,6 +74,25 @@ class GattClient(
     @Volatile var mtu: Int = 23
         private set
 
+    /**
+     * Why the link runs fast now (setup, sync, workout, firmware). A fast connection interval wakes the strap's radio
+     * every 7.5-15 ms and drains it; balanced (30-50 ms) is plenty for pushes and 1 Hz heart rate.
+     */
+    private val fastReasons = mutableSetOf<String>()
+
+    /** Marks [reason] as needing the fast link, or done with it; the link is fast while any reason holds. */
+    fun setFast(reason: String, on: Boolean) {
+        val change = synchronized(fastReasons) {
+            val before = fastReasons.isNotEmpty()
+            if (on) fastReasons.add(reason) else fastReasons.remove(reason)
+            (fastReasons.isNotEmpty()).takeIf { it != before }
+        } ?: return
+        val g = gatt ?: return
+        val priority = if (change) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_BALANCED
+        val ok = runCatching { g.requestConnectionPriority(priority) }.getOrDefault(false)
+        log("link ${if (change) "fast" else "balanced"} ($reason ${if (on) "on" else "off"})${if (ok) "" else " refused"}")
+    }
+
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
@@ -216,7 +235,7 @@ class GattClient(
             gatt = g
             g != null
         }
-        requireGatt().requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+        setFast(FAST_SETUP, true)
         if (refreshCache) {
             // Hidden API, but the only way to force re-discovery; harmless if it fails.
             val g = requireGatt()
@@ -288,5 +307,9 @@ class GattClient(
     companion object {
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val DROP_LOG_EVERY = 100
+        const val FAST_SETUP = "setup"
+        const val FAST_SYNC = "sync"
+        const val FAST_WORKOUT = "workout"
+        const val FAST_FIRMWARE = "firmware"
     }
 }

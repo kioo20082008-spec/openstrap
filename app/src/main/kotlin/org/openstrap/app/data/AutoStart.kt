@@ -8,7 +8,7 @@ package org.openstrap.app.data
  */
 object AutoStart {
     /** While idle, live heart rate is sampled for [PROBE_S] every [PROBE_EVERY_S], unless effort keeps it streaming. */
-    const val PROBE_EVERY_S = 180L
+    const val PROBE_EVERY_S = 300L
     const val PROBE_S = 30L
     /** Steps a minute that mean walking with purpose: worth streaming heart rate at once. */
     const val BRISK_STEPS = 90

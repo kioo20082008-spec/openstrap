@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.openstrap.app.ble.GattClient
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.db.HealthDao
 import org.openstrap.app.data.settings.SettingsStore
@@ -135,6 +136,7 @@ internal class SyncCoordinator(
         scope.launch {
             // A sync is running: it picks up what was just queued when it finishes.
             if (!syncLock.tryLock()) return@launch
+            client.setFast(GattClient.FAST_SYNC, true)
             try {
                 while (link.activeSession === s && !firmwareUpdating.value) {
                     val only = takeNext()
@@ -148,6 +150,7 @@ internal class SyncCoordinator(
                 // Everything a widget shows may have moved (widgets spec 7): they watch for this.
                 syncEnded.tryEmit(Unit)
             } finally {
+                client.setFast(GattClient.FAST_SYNC, false)
                 syncLock.unlock()
             }
             // A sync cut off by a lost link can end only after the reconnect, which skipped its own sync while this one

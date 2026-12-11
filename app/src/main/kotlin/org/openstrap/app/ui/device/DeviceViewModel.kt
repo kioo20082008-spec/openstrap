@@ -71,6 +71,7 @@ class DeviceViewModel(
     /** When the strap was last charged, as far as the app saw. */
     val lastCharge: StateFlow<org.openstrap.app.data.settings.LastCharge?> =
         settings.lastCharge.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val batteryLog: StateFlow<String?> = settings.strapBatteryLogText.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val profile: StateFlow<org.openstrap.app.data.settings.UserProfile> =
         settings.profile.stateIn(viewModelScope, SharingStarted.Eagerly, org.openstrap.app.data.settings.UserProfile())
