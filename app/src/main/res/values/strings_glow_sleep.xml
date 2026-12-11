@@ -100,7 +100,7 @@
     <!-- Continuity's reason with the count of awakenings longer than some minutes. -->
     <string name="glow_sleep_w1_waso_awakenings"><xliff:g id="minutes" example="18">%1$d</xliff:g> min awake after falling asleep · awakenings over <xliff:g id="limit" example="5">%2$d</xliff:g> min: <xliff:g id="count" example="2">%3$d</xliff:g></string>
     <!-- Continuity without stages. -->
-    <string name="glow_sleep_w1_needs_stages">Needs the night's stages</string>
+    <string name="glow_sleep_w1_needs_stages">Needs the night\'s stages</string>
     <!-- Regularity's reason: how far the sleep midpoint was from the usual. -->
     <string name="glow_sleep_w1_midpoint">Sleep midpoint <xliff:g id="minutes" example="25">%1$d</xliff:g> min from your usual</string>
     <!-- Regularity before there are enough earlier nights. -->
