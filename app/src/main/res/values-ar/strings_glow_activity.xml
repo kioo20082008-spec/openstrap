@@ -68,7 +68,7 @@
     <string name="glow_activity_recovered">تعافيت</string>
     <string name="glow_activity_recovered_after">بعد ⁨%1$s⁩، ⁨%2$s⁩</string>
     <plurals name="glow_activity_hours_to_go"><item quantity="zero">ساعات متبقية</item><item quantity="one">ساعة متبقية</item><item quantity="two">ساعتان متبقية</item><item quantity="few">ساعات متبقية</item><item quantity="many">ساعة متبقية</item><item quantity="other">ساعة متبقية</item></plurals>
-    <string name="glow_activity_recent_workouts">تمارين حديثة</string>
+    <string name="glow_activity_recent_workouts">آخر التمارين</string>
     <string name="glow_activity_none">لا شيء</string>
     <string name="glow_activity_on_its_own">وحده، ⁨%1$s⁩، ⁨%2$s⁩</string>
     <string name="glow_activity_needs_profile">يحتاج عمرك ووزنك وطولك</string>
@@ -107,5 +107,4 @@
     <string name="glow_activity_fitness_42">اللياقة (42 يوم)</string>
     <string name="glow_activity_fatigue_7">الإجهاد (7 أيام)</string>
     <string name="glow_activity_more_facts">مؤشرات اللياقة</string>
-    <string name="glow_activity_recent_workouts">آخر التمارين</string>
 </resources>
