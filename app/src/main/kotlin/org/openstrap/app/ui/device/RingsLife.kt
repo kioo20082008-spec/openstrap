@@ -141,11 +141,11 @@ fun RingsRow(
     icon: ImageVector? = null,
     selected: Boolean = false,
     dot: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null,
     /** With an [icon]: the row's hue, its icon drawn in it on a tile of it at 14% ([RowHue]); without, the quiet icon. */
     hue: Color? = null,
     /** A short muted value at the row's end, before the caret, beside a value under the title ([below]). */
     end: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().riseIn()) {
         if (divider) RingDivider()
