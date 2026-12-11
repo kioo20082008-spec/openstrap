@@ -221,7 +221,7 @@ private fun AlarmsPanel(
                     }
                     Text(daysLabel(a.days), style = GlowType.secondary, color = AppColors.muted, modifier = Modifier.padding(top = 2.dp))
                 }
-                org.openstrap.app.ui.glow.GlowSwitch(a.enabled, { onToggle(a, it) }, enabled = !state.busy)
+                org.openstrap.app.ui.device.RingsSwitch(a.enabled, { onToggle(a, it) }, enabled = !state.busy)
             }
         } }
         if (state.canAdd) {

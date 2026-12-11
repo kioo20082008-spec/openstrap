@@ -72,7 +72,6 @@ import org.openstrap.app.ui.glow.draw.lineChartGeometry
 import org.openstrap.app.ui.glow.draw.pillBar
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import org.openstrap.app.ui.glow.draw.stageColor
 import org.openstrap.app.presentation.StageSpan
 import org.openstrap.app.presentation.DetailCopy
 
@@ -144,21 +143,24 @@ private fun DrawScope.readout(m: TextMeasurer, s: String, x: Float, anchorY: Flo
 /** A solid vertical guide under the finger. */
 private fun DrawScope.guide(x: Float, bottom: Float) = drawLine(Target, Offset(x, 0f), Offset(x, bottom), strokeWidth = 1.dp.toPx())
 
-/** The one marker every chart puts on the reading under the finger: a dark halo with the reading's dot on it. */
+/** The one marker every chart puts on the reading under the finger: the reading's dot ringed in the card's colour (W1). */
 private fun DrawScope.scrubMarker(p: Offset, color: Color) {
-    drawCircle(AppColors.shade.copy(alpha = 0.6f), 8.dp.toPx(), p)
-    drawCircle(color, 5.dp.toPx(), p)
+    drawCircle(AppColors.glass, 7.dp.toPx(), p)
+    drawCircle(color, 4.5.dp.toPx(), p)
 }
 
-/** A dash 5 dp long with a 4 dp gap, built once per chart in its cache block ([dashed]). */
-private fun Density.dashEffect(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+/** A dash 6 dp long with a 4 dp gap (W1), built once per chart in its cache block ([dashed]). */
+private fun Density.dashEffect(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
 
 /**
  * A target, goal or average across a chart: the same hairline as a grid row but dashed, so a line the data is held
  * against never reads as one of its rows. [dash] is [dashEffect], made once and reused by every draw.
  */
 private fun DrawScope.dashed(y: Float, dash: PathEffect, color: Color = Target, x0: Float = 0f, x1: Float = size.width) =
-    drawLine(color, Offset(x0, y), Offset(x1, y), strokeWidth = ChartInk.HAIRLINE_DP * density, pathEffect = dash)
+    drawLine(color, Offset(x0, y), Offset(x1, y), strokeWidth = DASHED_DP * density, pathEffect = dash)
+
+/** A reference line's width (W1): a touch heavier than a grid row, so the dashes read. */
+private const val DASHED_DP = 1.5f
 
 /** [labels] measured in [style], for a chart's cache block. */
 private fun TextMeasurer.measureAll(labels: List<String>, style: TextStyle = axisText): List<TextLayoutResult> =
@@ -186,8 +188,8 @@ private fun CacheDrawScope.nothing() = onDrawBehind {}
 /* ------------------------------------------------------------------------------------------------ */
 
 /**
- * A day of readings as one smooth white line with a faint halo, a soft fill, three hairline grid rows, a solid
- * average line and a glowing dot on the latest value. [values] are evenly spaced; nulls break the line.
+ * A day of readings as one smooth 2 dp line over a flat wash, three recessive grid rows, a dashed average line and a
+ * ringed dot on the latest value (W1). [values] are evenly spaced; nulls break the line.
  */
 @Composable
 fun GlowLineChart(
@@ -736,7 +738,7 @@ fun TrendDots(values: List<Int?>, modifier: Modifier = Modifier, height: Dp = 52
 
 /**
  * A detail's chart over days (chart kit, trend dots on a detail): each day's value as a dot on a line in [color], your
- * normal as a dim band behind them with its [bandLabel], days inside it dim and days outside it lit with a halo
+ * normal as a dim band behind them with its [bandLabel], days inside it dim and days outside it lit and ringed
  * ([levels]). At a gap in the days the line stops and starts again, nothing joins it. [labels] go under each dot when there's one a day,
  * otherwise spread across. Holding scrubs: [onScrub] gets the point under the finger, or null on release, so the
  * headline can follow it (spec 2.7).
@@ -797,7 +799,7 @@ internal fun NormalTrend(
                 fun xOf(i: Int) = inset + i / (values.size - 1f).coerceAtLeast(1f) * (size.width - inset * 2)
                 fun yOf(v: Float) = top + (h - top) * (1f - (v - lo) / (hi - lo))
                 val pts = values.mapIndexedNotNull { i, v -> v?.let { i to Offset(xOf(i), yOf(it)) } }
-                val stroke = 2.4.dp.toPx() * (0.6f + 0.4f * scale)
+                val stroke = 2.dp.toPx() * (0.6f + 0.4f * scale)
                 val dim = lerp(color, AppColors.shade, 0.5f)
                 val perDay = labels.size == values.size
                 val dayLabels = m.measureAll(labels, if (perDay) trendLabelText else axisText)
@@ -823,9 +825,10 @@ internal fun NormalTrend(
                             org.openstrap.app.presentation.DetailCopy.Level.Above,
                             org.openstrap.app.presentation.DetailCopy.Level.Below,
                             -> {
+                                // Lit, no halo (W1): a solid dot ringed in the card's colour.
                                 val lit = lerp(color, AppColors.ink, 0.3f)
-                                drawCircle(lit.copy(alpha = 0.35f), 14.dp.toPx() * scale, p)
-                                drawCircle(lit, 7.dp.toPx() * scale, p)
+                                drawCircle(AppColors.glass, 8.dp.toPx() * scale, p)
+                                drawCircle(lit, 6.dp.toPx() * scale, p)
                             }
                             else -> {
                                 drawCircle(dim, 5.dp.toPx() * scale, p)
@@ -1114,7 +1117,7 @@ fun StageStrip(spans: List<StageSpan>, modifier: Modifier = Modifier, height: Dp
     Canvas(modifier.fillMaxWidth().height(height)) {
         // The same geometry a widget's strip is drawn from (widgets spec 6.2).
         org.openstrap.app.ui.glow.draw.stageStripSegments(spans, size.width, size.height).forEach { s ->
-            drawLine(stageColor(s.stage), Offset(s.x0, size.height / 2), Offset(s.x1, size.height / 2), size.height, StrokeCap.Round)
+            drawLine(w1StageColor(s.stage), Offset(s.x0, size.height / 2), Offset(s.x1, size.height / 2), size.height, StrokeCap.Round)
         }
     }
 }

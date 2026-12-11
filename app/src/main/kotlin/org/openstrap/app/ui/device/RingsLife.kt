@@ -9,28 +9,54 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.openstrap.app.ui.glow.GlowType
+import org.openstrap.app.ui.glow.NoticeDot
 import org.openstrap.app.ui.glow.PageRow
+import org.openstrap.app.ui.glow.ROW_CARET_ALPHA
+import org.openstrap.app.ui.glow.RingDivider
+import org.openstrap.app.ui.glow.RowName
+import org.openstrap.app.ui.glow.RowNameValue
+import org.openstrap.app.ui.glow.TapCaret
+import org.openstrap.app.ui.glow.detailPress
 import org.openstrap.app.ui.glow.enterRise
 import org.openstrap.app.ui.glow.rememberLoop
 import org.openstrap.app.ui.theme.AppColors
@@ -94,7 +120,12 @@ internal fun Modifier.pressSink(enabled: Boolean = true, depth: Float = 0.97f): 
     }.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 }
 
-/** A [PageRow] that rises in at its turn and, when it opens something, sinks under the finger. Same parameters. */
+/**
+ * A settings row in the W1 look: at least [RowMinHeight] tall, the [title] in Body with its current [value] either on
+ * the right ([below] false, the Strap page) or as a muted line under it ([below] true, the You page), then the tap
+ * caret when it opens something, or [trailing] (a switch, a pill). [divider] draws a [RingDivider] above it. It rises in
+ * at its turn and gives a little under the finger. Same parameters as the [PageRow] it stood in for.
+ */
 @Composable
 fun RingsRow(
     title: String,
@@ -109,8 +140,54 @@ fun RingsRow(
     dot: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Box(Modifier.fillMaxWidth().riseIn().pressSink(onClick != null && enabled, 0.98f)) {
-        PageRow(title, value, onClick, below, divider, titleColor, enabled, icon, selected, dot, trailing)
+    Column(Modifier.fillMaxWidth().riseIn()) {
+        if (divider) RingDivider()
+        Row(
+            Modifier.fillMaxWidth()
+                .let { if (onClick != null) it.detailPress(enabled = enabled, role = Role.Button, scale = 0.98f, onClick = onClick) else it }
+                .let {
+                    // The row whose page is open beside the list on a wide screen: tinted across the card's width.
+                    if (!selected) it else it.semantics { this.selected = true }.drawBehind {
+                        val inset = RingsRowInset.toPx()
+                        drawRect(RowSelectedTint, Offset(-inset, 0f), Size(size.width + 2 * inset, size.height))
+                    }
+                }
+                .alpha(if (enabled) 1f else 0.45f)
+                .heightIn(min = RowMinHeight)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) RingsRowIcon(icon)
+            if (below) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (dot) Row(verticalAlignment = Alignment.CenterVertically) {
+                    RowName(title, titleColor)
+                    Spacer(Modifier.width(8.dp))
+                    NoticeDot()
+                } else RowName(title, titleColor)
+                if (value != null) Text(value, color = AppColors.muted, style = GlowType.secondary)
+            } else RowNameValue(title, titleColor, value.takeIf { trailing == null }, Modifier.weight(1f))
+            if (trailing != null) {
+                Spacer(Modifier.width(12.dp))
+                trailing()
+            } else if (onClick != null) {
+                Spacer(Modifier.width(10.dp))
+                TapCaret(ROW_CARET_ALPHA)
+            }
+        }
+    }
+}
+
+/** The least a settings row is tall, so every row is an easy, even tap. */
+internal val RowMinHeight = 52.dp
+
+/** A row whose page is open beside the list. */
+private val RowSelectedTint: Color get() = AppColors.ink.copy(alpha = 0.08f)
+
+/** A row's icon: quiet, 20 dp, on the start side and centred on the row, with the gap to its title after it. */
+@Composable
+private fun RingsRowIcon(icon: ImageVector) {
+    Box(Modifier.padding(end = 14.dp).width(20.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(20.dp), tint = AppColors.ink.copy(alpha = 0.7f))
     }
 }
 
@@ -129,7 +206,7 @@ internal fun Modifier.growIn(index: Int = 0): Modifier {
 }
 
 /**
- * A sync in progress: a quiet track in [hue] with a bright dot and its short tail travelling along it from the start
+ * A sync in progress: a quiet track in [hue] with a solid dot and its short tail travelling along it from the start
  * edge, one run every 1.4 s. Replaces the plain sliding bar on the Strap page.
  */
 @Composable
@@ -145,16 +222,16 @@ internal fun SyncTrail(hue: Color, modifier: Modifier = Modifier.fillMaxWidth(),
         val x = if (rtl) size.width - t - span * f else t + span * f
         val tail = size.width * 0.22f
         val from = if (rtl) (x + tail).coerceAtMost(size.width - t) else (x - tail).coerceAtLeast(t)
-        drawLine(
-            Brush.horizontalGradient(listOf(hue.copy(alpha = 0f), hue), startX = from, endX = x),
-            Offset(from, y), Offset(x, y), t, StrokeCap.Round,
-        )
-        drawCircle(hue.copy(alpha = 0.25f), t * 1.5f, Offset(x, y))
+        // Flat (W1): a solid tail a step quieter than the dot, no gradient and no halo.
+        drawLine(hue.copy(alpha = 0.5f), Offset(from, y), Offset(x, y), t, StrokeCap.Round)
         drawCircle(hue, t * 0.8f, Offset(x, y))
     }
 }
 
-/** A [org.openstrap.app.ui.glow.PageSwitchRow] that rises in at its turn and sinks under the finger. Same parameters. */
+/**
+ * A row with a switch in the W1 look: the [title], an optional muted [subtitle] under it, and a [RingsSwitch] at the
+ * end. A tap anywhere on the row flips it. Same parameters as the [org.openstrap.app.ui.glow.PageSwitchRow] it stood in for.
+ */
 @Composable
 fun RingsSwitchRow(
     title: String,
@@ -165,7 +242,24 @@ fun RingsSwitchRow(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    Box(Modifier.fillMaxWidth().riseIn().pressSink(enabled, 0.98f)) {
-        org.openstrap.app.ui.glow.PageSwitchRow(title, subtitle, checked, onChange, divider, enabled, icon)
+    Column(Modifier.fillMaxWidth().riseIn()) {
+        if (divider) RingDivider()
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+                .heightIn(min = RowMinHeight)
+                // The switch's box is 44 dp, so the row keeps its height.
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) RingsRowIcon(icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                RowName(title)
+                if (subtitle != null) Text(subtitle, color = AppColors.muted, style = GlowType.secondary)
+            }
+            Spacer(Modifier.width(12.dp))
+            // The row is the switch to a screen reader, so the knob isn't read a second time.
+            RingsSwitch(checked, onChange, Modifier.clearAndSetSemantics {}, enabled = enabled)
+        }
     }
 }

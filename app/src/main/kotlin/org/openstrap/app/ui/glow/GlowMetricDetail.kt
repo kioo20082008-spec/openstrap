@@ -6,6 +6,14 @@ import org.openstrap.app.presentation.TimeOfDay
 import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.presentation.Units
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -115,10 +123,11 @@ internal fun siblings(detail: Detail, onSwitch: (Detail) -> Unit): List<DetailSi
 /**
  * The metric detail template (spec 6.1) in the rings design (T-Detail), one for every number: back, the [title] (the
  * switcher across [siblings] when there's more than one) over the day shown, and the (i) ([onInfo]); then the metric's
- * one thick ring in [color] with the [headline]'s value bold in its middle and the status word as a pill under it; the
- * card of key [figures]; the seven-day [strip] ([onDay] picks a day); the [ranges] as pills when there's more than one;
- * then [body]: the charts in solid cards, the sentence and the lists. [ringScale] is what a full ring stands for (100
- * for a score); without one the ring is whole while there's a value. [icon] sits on the ring's start. [heroSide] sits
+ * W1 dial in [color] with the [headline]'s value bold in its middle and the status word under it in the hue, its label
+ * under the dial, flat on the page (no card, no glow); the card of key [figures]; the seven-day [strip] ([onDay] picks a
+ * day); the [ranges] as pills when there's more than one; then [body]: the charts in solid cards, the sentence and the
+ * lists. [ringScale] is what a full ring stands for (100 for a score); without one the ring is whole while there's a
+ * value. [icon] is no longer drawn (the W1 dial has none). [heroSide] sits
  * in the header before the (i) (heart rate's Live switch). While a chart is scrubbed, [scrubbed] gives the reading
  * under the finger in the ring's middle. It's read only inside the hero.
  */
@@ -138,7 +147,8 @@ internal fun DetailTemplate(
     onRange: (Range) -> Unit,
     ringScale: Float? = null,
     figures: List<Pair<String?, String>> = emptyList(),
-    icon: ImageVector? = siblings.firstOrNull { it.current }?.icon,
+    // Kept for the callers; the W1 dial carries no icon on its ring.
+    @Suppress("UNUSED_PARAMETER") icon: ImageVector? = siblings.firstOrNull { it.current }?.icon,
     heroSide: (@Composable () -> Unit)? = null,
     scrubbed: () -> DetailHeadline? = { null },
     body: LazyListScope.() -> Unit,
@@ -154,16 +164,11 @@ internal fun DetailTemplate(
             // Every block of the page (the hero, the figures, the strip, the range pills, the charts and lists) is its
             // own item at the page's one gutter, so they share a left and a right edge and the list's 12 dp between them.
             item(key = "hero") {
-                // The card tapped grows into this surface (spec 3.5).
-                // The metric's hue drifting faintly behind the hero, so the page breathes round its ring.
-                Box(Modifier.fillMaxWidth().detailSurface(hero = true, RingDetailShape).clip(RingDetailShape).background(AppColors.glass)) {
-                AmbientAura(color, Modifier.matchParentSize(), strength = 0.7f)
+                // The card tapped grows into this surface (spec 3.5). The W1 hero: flat on the page, no card, no glow,
+                // only the header and the dial.
+                Box(Modifier.fillMaxWidth().detailSurface(hero = true, RingDetailShape)) {
                 Column(
-                    // The header's buttons sit the same distance from the card's edge on both sides: the back button's
-                    // circle and the (i)'s 32 dp circle inside its 44 dp box.
-                    Modifier.fillMaxWidth().padding(
-                        start = HeroSide, end = HeroSide - (InfoButtonTouch - InfoButtonSize) / 2, top = 4.dp, bottom = GlowLayout.CardInset,
-                    ),
+                    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val day = strip.firstOrNull { it.selected }?.date
@@ -182,8 +187,12 @@ internal fun DetailTemplate(
                     }
                     // A scrub is read here, so only the hero follows the finger, not the whole detail (audit K4).
                     val shown = scrubbed() ?: headline
-                    HeroRing(shown, color, ringScale, icon, Modifier.padding(top = 4.dp))
-                    if (shown.word != null && shown.value != null) DetailStatusPill(shown.word, color, Modifier.padding(top = 14.dp))
+                    HeroRing(shown, color, ringScale, Modifier.padding(top = 8.dp))
+                    // The label ("This morning", the time under the finger) under the dial, the word already in it.
+                    if (shown.value != null && shown.label.isNotEmpty()) Text(
+                        shown.label, Modifier.padding(top = 12.dp), color = AppColors.muted, style = RingLabel, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 }
             }
@@ -199,62 +208,87 @@ internal fun DetailTemplate(
 }
 
 /**
- * The hero's ring: the value bold in the middle with its label under it, the ring filled to the value over [scale]
- * (whole without one). With no value, the state in words in the value's place and why under it, never a lone dash.
+ * The hero's dial (the W1 design, as the Recovery and Sleep tabs' headers): a faint track and a 12 dp ring in the
+ * metric's hue filled to the value over [scale] (whole without one), round capped, no glow; the value bold in the
+ * middle with the level word under it in the hue. With no value, the state in words in the value's place and why under
+ * it, never a lone dash.
  */
 @Composable
-private fun HeroRing(shown: DetailHeadline, color: Color, scale: Float?, icon: ImageVector?, modifier: Modifier = Modifier) {
+private fun HeroRing(shown: DetailHeadline, color: Color, scale: Float?, modifier: Modifier = Modifier) {
     val v = shown.value
     val share = when {
         v == null -> 0f
         scale == null || scale <= 0f -> 1f
         else -> (v.replace(",", "").toFloatOrNull() ?: 0f) / scale
     }
-    DetailRing(share, color, modifier, icon = icon) {
-        if (v != null) {
-            // The ring's middle is a fixed size, so its number keeps its size at any font scale (a larger font would cut it).
-            val keep = 1f / LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val size = when {
-                v.length >= 8 -> 24 * keep
-                v.length >= 6 -> 32 * keep
-                v.length == 5 -> 40 * keep
-                v.length == 4 -> 46 * keep
-                else -> 54 * keep
-            }.sp
-            Text(detailCountUp(v), Modifier.detailNumber(v), color = AppColors.ink, style = ringFigure(size), maxLines = 1)
-            if (shown.label.isNotEmpty()) Text(
-                shown.label, color = AppColors.muted, style = RingLabel, textAlign = TextAlign.Center, maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            Text(
-                shown.word ?: stringResource(R.string.glow_no_reading), color = AppColors.ink, textAlign = TextAlign.Center, maxLines = 2,
-                style = GlowType.cardTitle.copy(fontWeight = FontWeight.Bold),
-            )
-            if (shown.label.isNotEmpty()) Text(
-                shown.label, Modifier.padding(top = 4.dp), color = AppColors.muted, style = RingLabel, textAlign = TextAlign.Center, maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+    val hue = AppColors.readable(color)
+    val track = AppColors.ink.copy(alpha = 0.1f)
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(share) { sweep.animateTo(share.coerceIn(0f, 1f), tween(1100, easing = FastOutSlowInEasing)) }
+    Box(modifier.size(DetailDial), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = DetailDialStroke.toPx()
+            val arc = Size(size.width - w, size.height - w)
+            val tl = Offset(w / 2, w / 2)
+            drawArc(track, 0f, 360f, false, tl, arc, style = Stroke(w))
+            val deg = 360f * sweep.value
+            if (deg > 0f) drawArc(hue, -90f, deg, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
+        }
+        Column(
+            Modifier.padding(horizontal = DetailDialStroke + 14.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            if (v != null) {
+                // The dial's middle is a fixed size, so its number keeps its size at any font scale (a larger font would cut it).
+                val keep = 1f / LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val size = when {
+                    v.length >= 8 -> 22 * keep
+                    v.length >= 6 -> 28 * keep
+                    v.length == 5 -> 34 * keep
+                    v.length == 4 -> 40 * keep
+                    else -> 48 * keep
+                }.sp
+                Text(detailCountUp(v), Modifier.detailNumber(v), color = AppColors.ink, style = ringFigure(size, FontWeight.Bold), maxLines = 1)
+                if (shown.word != null) Text(
+                    shown.word, Modifier.padding(top = 4.dp), color = hue, style = GlowType.secondary.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(
+                    shown.word ?: stringResource(R.string.glow_no_reading), color = AppColors.ink, textAlign = TextAlign.Center, maxLines = 2,
+                    style = GlowType.cardTitle.copy(fontWeight = FontWeight.Bold),
+                )
+                if (shown.label.isNotEmpty()) Text(
+                    shown.label, Modifier.padding(top = 4.dp), color = AppColors.muted, style = RingLabel, textAlign = TextAlign.Center, maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
+/** The hero's dial: 180 dp with a 12 dp ring (the W1 headers are 160 dp; a detail's dial stands alone, so a little larger). */
+private val DetailDial = 180.dp
+private val DetailDialStroke = 12.dp
+
 /** The hero's header is this tall at least: the 44 dp back button with 6 dp round it. */
 private val HeroHeaderHeight = 56.dp
-/** From the hero card's edge to its header's buttons. */
-private val HeroSide = 12.dp
 
-/** The seven days on a solid card: each day's short name, a dot under days with data, the day shown on a filled pill. */
+/**
+ * The seven days on a flat W1 card: each day's short name, a dot in the hue under days with data, the day shown on a
+ * raised pill in bold ink. Nothing glows or breathes.
+ */
 @Composable
 private fun WeekStrip(days: List<DetailCopy.StripDay>, color: Color, onDay: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    val dot = AppColors.readable(color)
     Row(
-        modifier.fillMaxWidth().clip(RingDetailShape).background(AppColors.glass).padding(GlowLayout.PillInset),
+        modifier.fillMaxWidth().ringCard().padding(GlowLayout.PillInset),
     ) {
         days.forEach { d ->
             val show = stringResource(R.string.glow_metrics_show_day, d.label)
             Column(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (d.selected) AppColors.ink else Color.Transparent)
+                    .background(if (d.selected) AppColors.raised else Color.Transparent)
                     .detailPress(onClickLabel = show, role = Role.Button, scale = 0.92f) { onDay(d.date) }
                     .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
@@ -262,12 +296,11 @@ private fun WeekStrip(days: List<DetailCopy.StripDay>, color: Color, onDay: (Loc
             ) {
                 // Arabic's short day names carry the article ("الأربعاء"): too wide for a seventh of the card, so it goes.
                 Text(
-                    d.label.removePrefix("ال"), color = if (d.selected) AppColors.onInk else AppColors.muted, maxLines = 1,
+                    d.label.removePrefix("ال"), color = if (d.selected) AppColors.ink else AppColors.muted, maxLines = 1,
                     textAlign = TextAlign.Center,
                     style = GlowType.secondary.copy(fontWeight = if (d.selected) FontWeight.Bold else FontWeight.Normal, fontSize = 11.sp, lineHeight = 18.sp),
                 )
-                if (d.selected && d.hasData) DetailSelectedDot(color)
-                else Box(Modifier.size(5.dp).background(if (d.hasData) color else Color.Transparent, CircleShape))
+                Box(Modifier.size(5.dp).background(if (d.hasData) dot else Color.Transparent, CircleShape))
             }
         }
     }
@@ -796,15 +829,4 @@ internal fun RelatedMetricRow(m: Metric, state: DayUiState, history: DailyHistor
         offNormal = status != null && status != 0, onClick = { onOpen(Detail.OfMetric(m)) }, divider = divider,
         icon = m.rowIcon(),
     )
-}
-
-/** The shown day's dot under its pill, breathing gently so the eye finds the day the page is about. */
-@Composable
-private fun DetailSelectedDot(color: Color) {
-    val p = rememberPulse(1_800)
-    Canvas(Modifier.size(5.dp)) {
-        val r = size.minDimension / 2f
-        drawCircle(color.copy(alpha = 0.35f * (1f - p.value)), r * (1.2f + 1.3f * p.value))
-        drawCircle(color, r * (0.85f + 0.25f * p.value))
-    }
 }

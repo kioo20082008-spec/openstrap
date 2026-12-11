@@ -2,14 +2,11 @@ package org.openstrap.app.ui.device
 
 import androidx.activity.compose.BackHandler
 import org.openstrap.app.ui.theme.AppColors
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -105,7 +102,7 @@ fun UpdatesPage(
             )
             RingsPanel(title = title) {
                 shown.forEachIndexed { i, release ->
-                    if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.ink.copy(alpha = 0.08f)))
+                    if (i > 0) org.openstrap.app.ui.glow.RingDivider()
                     ReleaseNotesView(
                         release,
                         badge = when {

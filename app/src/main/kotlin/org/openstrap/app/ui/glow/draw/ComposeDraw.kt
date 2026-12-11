@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -73,17 +74,16 @@ fun lineChartPaths(g: LineChartGeometry, color: Color, density: Float): LineChar
     }
     return LineChartPaths(
         lines, fills,
-        Brush.verticalGradient(
-            listOf(color.copy(alpha = LineChartLook.FILL_ALPHA), Color.Transparent), startY = g.top, endY = g.plotBottom,
-        ),
+        // A flat wash, no gradient (W1).
+        SolidColor(color.copy(alpha = LineChartLook.FILL_ALPHA)),
         Stroke(LineChartLook.HALO_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round),
         Stroke(LineChartLook.LINE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
 }
 
 /**
- * A day's line, under its average and labels: the grid rows, your normal's band, lone readings as dots, and each run
- * as a smooth line with a halo over a soft fill, in [color], from its [paths].
+ * A day's line, under its average and labels (W1): the recessive grid rows, your normal's band, lone readings as dots,
+ * and each run as a 2 dp smooth line over a flat wash, in [color], from its [paths]. No halo.
  */
 fun DrawScope.drawLineChartBody(g: LineChartGeometry, paths: LineChartPaths, color: Color) {
     g.grid.forEach { chartHairline(it) }
@@ -91,15 +91,13 @@ fun DrawScope.drawLineChartBody(g: LineChartGeometry, paths: LineChartPaths, col
     g.dots.forEach { drawCircle(color, LineChartLook.LONE_DOT_DP * density, it) }
     paths.lines.forEachIndexed { i, line ->
         drawPath(paths.fills[i], paths.fill)
-        // A faint halo just wider than the line.
-        drawPath(line, color.copy(alpha = LineChartLook.HALO_ALPHA), style = paths.halo)
         drawPath(line, color, style = paths.stroke)
     }
 }
 
-/** A day's line's glowing dot on the latest reading. */
+/** A day's line's dot on the latest reading, ringed in the card's colour (W1), no glow. */
 fun DrawScope.drawLineChartEnd(g: LineChartGeometry, color: Color) {
-    drawCircle(color.copy(alpha = LineChartLook.END_HALO_ALPHA), LineChartLook.END_HALO_DP * density, g.last)
+    drawCircle(AppColors.glass, LineChartLook.END_RING_DP * density, g.last)
     drawCircle(color, LineChartLook.END_DOT_DP * density, g.last)
 }
 
@@ -127,13 +125,16 @@ fun DrawScope.drawGhostLine(g: GhostLineGeometry, paths: GhostLinePaths, color: 
  * deeper, joined by thin lines, when it's null.
  */
 fun DrawScope.drawHypnogramBands(g: HypnogramGeometry, rowColors: List<Color>?) {
-    if (rowColors == null) g.joins.forEach { j -> drawLine(AppColors.ink.copy(alpha = HypnogramLook.JOIN_ALPHA), j.from, j.to, ChartInk.HAIRLINE_DP * density) }
+    val join = AppColors.ink.copy(alpha = if (rowColors == null) HypnogramLook.JOIN_ALPHA else HypnogramLook.COLOR_JOIN_ALPHA)
+    g.joins.forEach { j -> drawLine(join, j.from, j.to, ChartInk.HAIRLINE_DP * density) }
+    // Rounded bars (W1), not round pills: a short stage reads as a small block, not a dot.
+    val corner = HypnogramLook.BAR_CORNER_DP * density
     g.bands.forEach { b ->
         drawRoundRect(
             rowColors?.getOrNull(b.stage.row) ?: AppColors.ink.copy(alpha = b.whiteAlpha),
             topLeft = b.topLeft,
             size = b.size,
-            cornerRadius = CornerRadius(b.corner),
+            cornerRadius = CornerRadius(minOf(b.corner, corner)),
         )
     }
 }

@@ -3,12 +3,15 @@ package org.openstrap.app.ui.device
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,9 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import org.openstrap.app.ui.glow.rememberLoop
-import org.openstrap.app.ui.glow.rememberPulse
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -79,8 +84,14 @@ import org.openstrap.app.ui.theme.NumberFamily
 val RingsCorner: Dp = 22.dp
 val RingsShape = RoundedCornerShape(RingsCorner)
 
-/** How far a card's rows sit in from its sides. */
-val RingsRowInset: Dp = 16.dp
+/** How far a card's rows sit in from its sides: the W1 cards' 18 dp. */
+val RingsRowInset: Dp = 18.dp
+
+/**
+ * A pill or switch track that isn't chosen: the theme's raised step on a dark theme; on the light one, where raised is
+ * white like the cards, the control tone so it still shows.
+ */
+internal val RingsQuiet: Color get() = if (AppColors.light) AppColors.control else AppColors.raised
 
 /** Dark ink on a card or pill filled with a metric's hue. */
 val RingsOnHue = Color(0xFF0A0A0C)
@@ -170,7 +181,7 @@ fun RingsCard(
     )
 }
 
-/** A card of rows (PageRow, PageSwitchRow and the like) with the rows' own hairlines between them. */
+/** A card of rows ([RingsRow], [RingsSwitchRow]) with a 1 dp divider between them, the W1 grouped list. */
 @Composable
 fun RingsRows(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -194,12 +205,12 @@ fun RingsPanel(modifier: Modifier = Modifier, title: String? = null, note: Strin
         content()
     }
 
-/** A status word as a pill: filled with [color] in dark ink, or, with no colour, a quiet pill on the card. */
+/** A status word as a pill (the W1 StatusPill): filled with [color] in dark ink, or, with no colour, a quiet raised pill. */
 @Composable
 fun RingsPill(text: String, modifier: Modifier = Modifier, color: Color? = null) {
     val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.clip(shape).background(color ?: AppColors.ink.copy(alpha = 0.10f), shape).padding(horizontal = 14.dp, vertical = 4.dp),
+        modifier.clip(shape).background(color ?: RingsQuiet, shape).padding(horizontal = 12.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = if (color != null) RingsOnHue else AppColors.ink, style = RingsType.pill, maxLines = 1)
@@ -208,7 +219,7 @@ fun RingsPill(text: String, modifier: Modifier = Modifier, color: Color? = null)
 
 /**
  * A choice among a few: pills in a row, the chosen one filled with the ink and its word in [AppColors.onInk], the rest
- * outlined. Same parameters as the GlowSegments it stands in for; the pills share the width.
+ * on the quiet raised fill. Same parameters as the GlowSegments it stands in for; the pills share the width.
  */
 @Composable
 fun RingsSegments(
@@ -226,23 +237,20 @@ fun RingsSegments(
     }
 }
 
-/** One pill of a choice: filled with the ink when [on], outlined otherwise, at least 44 dp tall (a long word wraps to two lines). */
+/** One pill of a choice: filled with the ink when [on], the quiet raised fill otherwise, at least 44 dp tall (a long word wraps to two lines). */
 @Composable
 fun RingsChoice(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, role: Role = Role.RadioButton) {
-    // The chosen fill swells in from the pill's middle while the outline fades, and drains back out when it moves on.
+    // The chosen fill swells in from the pill's middle over the quiet fill, and drains back out when it moves on.
     val fill by animateFloatAsState(if (on) 1f else 0f, tween(300, easing = FastOutSlowInEasing), label = "choice fill")
     val word by animateColorAsState(if (on) AppColors.onInk else AppColors.ink, tween(300), label = "choice word")
     val ink = AppColors.ink
+    val quiet = RingsQuiet
     Box(
         modifier.heightIn(min = 44.dp).clip(CircleShape)
             .pressClickable(onClick, CircleShape, 0.97f)
             .drawBehind {
                 val f = fill
-                val line = 1.dp.toPx()
-                if (f < 1f) drawRoundRect(
-                    ink.copy(alpha = 0.18f * (1f - f)), Offset(line / 2, line / 2), Size(size.width - line, size.height - line),
-                    CornerRadius((size.height - line) / 2), style = Stroke(line),
-                )
+                if (f < 1f) drawRoundRect(quiet, cornerRadius = CornerRadius(size.height / 2))
                 if (f > 0f) {
                     val k = 0.55f + 0.45f * f
                     val w = size.width * k
@@ -285,7 +293,7 @@ fun RingsBar(fraction: Float, hue: Color, modifier: Modifier = Modifier.fillMaxW
 /**
  * One thick ring in [hue] (round caps, from the top), its 20% track under it; the [content] sits in the middle. The
  * ring sweeps in from empty and eases to each new value. With [shimmer] (work in progress) a bright band travels along
- * the filled arc and its tip glows softly.
+ * the filled arc to its round tip; flat, no glow.
  */
 @Composable
 fun RingsGauge(
@@ -299,7 +307,6 @@ fun RingsGauge(
     val shown = remember { Animatable(0f) }
     LaunchedEffect(fraction) { shown.animateTo(fraction.coerceIn(0f, 1f), tween(700, easing = FastOutSlowInEasing)) }
     val run: State<Float> = if (shimmer) rememberLoop(1600) else StillState
-    val glow: State<Float> = if (shimmer) rememberPulse(1400) else StillState
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val s = stroke.toPx()
@@ -319,7 +326,6 @@ fun RingsGauge(
                         if (b > a) drawArc(hue, a, b - a, false, tl, Size(d, d), style = Stroke(s))
                         val tip = Math.toRadians((-90f + sweep).toDouble())
                         val c = Offset(center.x + (d / 2f) * kotlin.math.cos(tip).toFloat(), center.y + (d / 2f) * kotlin.math.sin(tip).toFloat())
-                        drawCircle(hue.copy(alpha = 0.10f + 0.16f * glow.value), s * (0.8f + 0.35f * glow.value), c)
                         drawCircle(hue, s / 2f, c)
                     }
                 }
@@ -331,3 +337,24 @@ fun RingsGauge(
 
 /** A resting value for motions that aren't running. */
 private val StillState: State<Float> = mutableFloatStateOf(0f)
+
+/**
+ * The W1 switch: a pill in the ink with a dark knob when on, the quiet raised fill with a muted knob when off. 52 by
+ * 32 dp in a 44 dp tall box that takes the tap; dimmed while not [enabled].
+ */
+@Composable
+fun RingsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val track by animateColorAsState(if (checked) AppColors.ink else RingsQuiet, tween(220), label = "rings switch track")
+    val knobColor by animateColorAsState(if (checked) AppColors.onInk else AppColors.ink.copy(alpha = 0.7f), tween(220), label = "rings switch knob colour")
+    val knob by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "rings switch knob")
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier.size(52.dp, 44.dp).alpha(if (enabled) 1f else 0.4f)
+            .toggleable(checked, enabled = enabled, interactionSource = source, indication = null, role = Role.Switch, onValueChange = onCheckedChange),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(52.dp, 32.dp).clip(CircleShape).background(track).padding(3.dp)) {
+            Box(Modifier.offset(x = knob).size(26.dp).background(knobColor, CircleShape))
+        }
+    }
+}

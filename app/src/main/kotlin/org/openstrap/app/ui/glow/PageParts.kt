@@ -471,7 +471,7 @@ enum class ButtonSize(val height: Dp, val padding: Dp, val icon: Dp) {
 
 /**
  * A page's button, fully round (spec 2.4): white with black text when it's the page's main action ([primary]),
- * otherwise on the Control surface with white text, or on glass when it sits [onCard] and its colour shows through.
+ * otherwise on the raised surface (Control on the light theme) with ink text, or on glass when it sits [onCard] and its colour shows through.
  * Body type (Secondary at [ButtonSize.Row]), an [icon] before the text when given.
  */
 @Composable
@@ -493,7 +493,8 @@ fun PageButton(
     val fill = when {
         primary -> AppColors.ink
         onCard -> AppColors.ink.copy(alpha = 0.10f)
-        else -> AppColors.control
+        // W1: a secondary pill on the raised step; the light theme keeps the control tone, its raised is white like the cards.
+        else -> if (AppColors.light) AppColors.control else AppColors.raised
     }
     Row(
         // Dimmed before the pill is drawn, so a disabled button fades whole, pill and label (user, 2026-11-03).
@@ -764,7 +765,7 @@ internal fun IconPill(
 }
 
 /**
- * A row of choices on a faint pill, the chosen one on a soft white pill: Female or Male, Day to Year, a route on or
+ * A row of choices on a faint pill, the chosen one on a raised pill (W1): Female or Male, Day to Year, a route on or
  * off, how you feel. [selected] -1 leaves none chosen. [role] is what each choice is to a screen reader (a tab for
  * the ranges that switch a detail's chart).
  */
@@ -781,7 +782,8 @@ internal fun GlowSegments(
     // The chosen pill slides to a new choice rather than jumping, drawn behind the row so only the canvas moves.
     val at = animateFloatAsState(selected.coerceAtLeast(0).toFloat(), spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "segment")
     val shown = animateFloatAsState(if (selected in options.indices) 1f else 0f, label = "segmentShown")
-    val pill = AppColors.ink
+    // W1: the chosen one on a raised pill in bold ink, flat on the card colour.
+    val pill = AppColors.raised
     Row(
         modifier.fillMaxWidth().clip(CircleShape).background(AppColors.glass)
             .drawBehind {
@@ -806,7 +808,7 @@ internal fun GlowSegments(
                     .padding(horizontal = 4.dp, vertical = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val ink = androidx.compose.animation.animateColorAsState(if (on) AppColors.onInk else AppColors.muted, tween(260), label = "segmentInk")
+                val ink = androidx.compose.animation.animateColorAsState(if (on) AppColors.ink else AppColors.muted, tween(260), label = "segmentInk")
                 Text(
                     label, color = ink.value, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = GlowType.body.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),

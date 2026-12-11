@@ -56,7 +56,7 @@ import org.openstrap.app.ui.theme.NumberFamily
  * charts and lists, and status words as pills. Every detail page builds from these, so they read as one family.
  */
 
-/** A detail's card: solid, 22 dp corners, no border. */
+/** A detail's card: solid, 22 dp corners, no border (the W1 card, [ringCard]). */
 internal val RingDetailShape = RoundedCornerShape(22.dp)
 
 /** Dark ink on a metric's hue (the ring's mark, an advice card). */
@@ -198,16 +198,16 @@ internal fun DetailStatusPill(word: String, hue: Color, modifier: Modifier = Mod
 internal fun RingFiguresCard(figures: List<Pair<String?, String>>, modifier: Modifier = Modifier, missing: String = "–") {
     if (figures.isEmpty()) return
     Row(
-        modifier.detailRise().fillMaxWidth().clip(RingDetailShape).background(AppColors.glass).height(IntrinsicSize.Min)
-            .padding(vertical = GlowLayout.CardInset),
+        modifier.detailRise().fillMaxWidth().ringCard().height(IntrinsicSize.Min)
+            .padding(vertical = 14.dp),
     ) {
         figures.forEachIndexed { i, (value, label) ->
-            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(AppColors.hairline))
+            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(RowHairline))
             Column(Modifier.weight(1f).padding(horizontal = GlowLayout.CardInset / 2), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, color = AppColors.muted, style = RingLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 Text(
-                    value ?: missing, color = if (value != null) AppColors.ink else AppColors.ink.copy(alpha = 0.3f),
-                    style = ringFigure(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    value ?: missing, Modifier.padding(top = 2.dp), color = if (value != null) AppColors.ink else AppColors.ink.copy(alpha = 0.3f),
+                    style = ringFigure(20.sp, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }
         }
@@ -228,12 +228,12 @@ internal fun DetailCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.detailRise().fillMaxWidth().clip(RingDetailShape).background(AppColors.glass).padding(GlowLayout.CardPadding),
+        modifier.detailRise().fillMaxWidth().ringCard().padding(GlowLayout.CardPadding),
         verticalArrangement = Arrangement.spacedBy(spacing),
     ) {
         if (title != null || note != null) Row(Modifier.fillMaxWidth().padding(bottom = (12.dp - spacing).coerceAtLeast(0.dp)), verticalAlignment = Alignment.CenterVertically) {
             Text(title.orEmpty(), Modifier.weight(1f), color = AppColors.ink, style = RingCardTitle.atStart(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (note != null) Text(note, Modifier.padding(start = 8.dp), color = AppColors.muted, style = RingLabel, maxLines = 1)
+            if (note != null) Text(note, Modifier.padding(start = 8.dp), color = AppColors.muted, style = RingLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         content()
     }

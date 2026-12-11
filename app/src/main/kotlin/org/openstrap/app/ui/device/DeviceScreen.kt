@@ -76,6 +76,7 @@ import org.openstrap.app.ui.glow.PageSheet
 import org.openstrap.app.ui.glow.PageTextButton
 import org.openstrap.app.ui.glow.PageRow
 import org.openstrap.app.ui.glow.StrapDrawing
+import org.openstrap.app.ui.glow.RingDivider
 import org.openstrap.app.ui.glow.StrapLight
 import org.openstrap.app.ui.glow.AmbientAura
 import org.openstrap.app.ui.glow.rememberCountUp
@@ -353,7 +354,7 @@ private fun KeepConnectedRow(vm: DeviceViewModel, keepConnected: KeepConnected, 
     }
 }
 
-/** The strap in a glow card: its name, the state line, a drawing of it with its light, and the battery. */
+/** The strap in a flat W1 card: its name, the state line, a drawing of it with its light, the battery, its last charge and daily use. */
 @Composable
 internal fun StrapHero(
     name: String, connection: ConnectionState, sync: SyncState, lastSeen: Long?,
@@ -372,15 +373,16 @@ internal fun StrapHero(
     val now by androidx.compose.runtime.produceState(System.currentTimeMillis() / 1000) {
         while (true) { kotlinx.coroutines.delay(30_000); value = System.currentTimeMillis() / 1000 }
     }
-    // The rings theme: a flat solid card, the name in bold, the battery as a bold figure over a bar in the strap's
-    // own light, and the strap drawn flat at the card's end.
+    // W1: one flat solid card, no glow or gradient. The name in bold over the state line, the battery as a bold figure
+    // over a bar in the strap's own light, the strap drawn flat at the card's end; then, under a divider, when it was
+    // last charged and what it uses a day.
     RingsCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = AppColors.ink, style = RingsType.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(strapStateLine(connection, sync, lastSeen, now), color = AppColors.muted, style = GlowType.secondary)
                 if (battery != null) {
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
                         val shownBattery = rememberCountUp(battery)
                         Text("$shownBattery%", color = AppColors.ink, style = RingsType.figure(34.sp), maxLines = 1)
                         Text(
@@ -390,29 +392,32 @@ internal fun StrapHero(
                     }
                     RingsBar(battery / 100f, AppColors.readable(if (battery <= 15) MetricColors.warn else StrapLight))
                 }
-                // When it was last charged, kept by the app from the battery readings it has seen.
-                val chargedAgo = lastCharge?.let { agoText((now - it.atSeconds).coerceAtLeast(0)) }
-                Text(
-                    when {
-                        lastCharge == null || chargedAgo == null -> stringResource(R.string.you_strap_last_charged_none)
-                        lastCharge.percent != null -> stringResource(R.string.you_strap_last_charged_at, chargedAgo, lastCharge.percent)
-                        else -> stringResource(R.string.you_strap_last_charged, chargedAgo)
-                    },
-                    color = AppColors.muted, style = GlowType.secondary,
-                )
-                // How much it loses a day, from the readings since that charge: the check on what drains it.
-                val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now)
-                Text(
-                    if (drain == null) stringResource(R.string.you_strap_drain_none)
-                    else stringResource(R.string.you_strap_drain, drain.perDay, drain.hours),
-                    color = AppColors.muted, style = GlowType.secondary,
-                )
             }
             Spacer(Modifier.width(12.dp))
             StrapDrawing(
                 led, lit = connected != null || connection is ConnectionState.Failed, syncing = connected != null && sync is SyncState.Running,
                 Modifier.size(width = 88.dp, height = 110.dp),
                 alive = connected != null && sync !is SyncState.Failed,
+            )
+        }
+        RingDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // When it was last charged, kept by the app from the battery readings it has seen.
+            val chargedAgo = lastCharge?.let { agoText((now - it.atSeconds).coerceAtLeast(0)) }
+            Text(
+                when {
+                    lastCharge == null || chargedAgo == null -> stringResource(R.string.you_strap_last_charged_none)
+                    lastCharge.percent != null -> stringResource(R.string.you_strap_last_charged_at, chargedAgo, lastCharge.percent)
+                    else -> stringResource(R.string.you_strap_last_charged, chargedAgo)
+                },
+                color = AppColors.muted, style = GlowType.secondary,
+            )
+            // How much it loses a day, from the readings since that charge: the check on what drains it.
+            val drain = org.openstrap.app.data.settings.BatteryLog.drain(batteryLog, now)
+            Text(
+                if (drain == null) stringResource(R.string.you_strap_drain_none)
+                else stringResource(R.string.you_strap_drain, drain.perDay, drain.hours),
+                color = AppColors.muted, style = GlowType.secondary,
             )
         }
         if (sync is SyncState.Running) {

@@ -82,7 +82,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
-import org.openstrap.app.ui.glow.draw.stageColor
 
 /*
  * The Sleep tab's details (spec 5.2 and 6.1) in the metric template: the Sleep score with the night it came from,
@@ -417,7 +416,7 @@ private fun StageBars(b: Summaries.SleepBreakdown, modifier: Modifier = Modifier
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(min = slot, max = StageSlotMax),
                 )
                 Spacer(Modifier.width(12.dp))
-                FillBar(secs.toFloat() / total, stageColor(st), Modifier.weight(1f).detailReveal(delayMs = 300, fromStart = true), height = 10.dp)
+                FillBar(secs.toFloat() / total, w1StageColor(st), Modifier.weight(1f).detailReveal(delayMs = 300, fromStart = true), height = 10.dp)
                 Text(
                     Units.duration(secs), color = AppColors.ink, style = GlowType.secondary.atEnd(), maxLines = 1,
                     modifier = Modifier.padding(start = 12.dp).widthIn(min = slot),

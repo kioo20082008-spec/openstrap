@@ -84,15 +84,18 @@ fun smoothOps(pts: List<Offset>): List<PathOp> {
 
 /** How a [LineChartGeometry] is drawn, in dp: a smooth line with a halo and a soft fill, a dot on the latest. */
 object LineChartLook {
-    const val LINE_DP = 1.8f
+    const val LINE_DP = 2f
     const val HALO_DP = 4f
     const val HALO_ALPHA = 0.08f
-    const val FILL_ALPHA = 0.14f
+    /** The flat wash under the line (W1: no gradient). */
+    const val FILL_ALPHA = 0.10f
     /** A lone reading between gaps, so a sparse week still shows its days. */
     const val LONE_DOT_DP = 2.6f
     const val END_HALO_DP = 6.5f
     const val END_HALO_ALPHA = 0.2f
-    const val END_DOT_DP = 3.5f
+    /** The latest reading's dot, ringed in the card's colour ([END_RING_DP]) so it sits clear of the line (W1). */
+    const val END_DOT_DP = 4f
+    const val END_RING_DP = 6f
     /** Room above the line, dp. */
     const val TOP_DP = 10f
     /** Room for the axis labels under it when there are any, dp. */
@@ -262,6 +265,10 @@ object HypnogramLook {
     const val AXIS_DP = 18f
     /** The joins of the white hypnogram, white at 30%. */
     const val JOIN_ALPHA = 0.3f
+    /** The joins between the coloured stages (W1), the ink at 18%, under the bars. */
+    const val COLOR_JOIN_ALPHA = 0.18f
+    /** A stage bar's corner, dp (W1: rounded bars, not round pills). */
+    const val BAR_CORNER_DP = 4f
 }
 
 /**

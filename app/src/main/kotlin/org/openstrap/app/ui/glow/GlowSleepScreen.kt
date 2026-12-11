@@ -98,7 +98,6 @@ import org.openstrap.app.ui.glow.draw.StageBarLook
 import org.openstrap.app.ui.glow.draw.GlowMood
 import org.openstrap.app.ui.glow.draw.GlowStyle
 import org.openstrap.app.ui.glow.draw.EdgeKind
-import org.openstrap.app.ui.glow.draw.stageColor
 
 /*
  * The Sleep tab (spec 5.2): "how did I sleep, and is it trending right". The night glows with its stages, the
@@ -265,9 +264,9 @@ internal fun sleepHypnogramStages(spans: List<StageSpan>): List<GlowStage> {
     return spans.map { GlowStage((it.start - start).toFloat() / (end - start), (it.end - start).toFloat() / (end - start), rows[it.stage] ?: 0) }
 }
 
-/** Each hypnogram row's stage colour, Awake at the top, Deep at the foot. */
+/** Each hypnogram row's stage colour, Awake at the top, Deep at the foot: the W1 stage colours, as the Sleep tab's. */
 internal val SleepRowColors: List<Color> = DayViewModel.SLEEP_STAGE_ROWS.let { rows ->
-    (0 until rows.size).map { row -> stageColor(rows.entries.first { it.value == row }.key) }
+    (0 until rows.size).map { row -> w1StageColor(rows.entries.first { it.value == row }.key) }
 }
 
 /** The vitals while asleep against your previous nights, each opening its metric scoped to the night. */
@@ -362,7 +361,7 @@ private fun NapsCard(state: DayUiState, modifier: Modifier, onOpen: () -> Unit) 
 /* ------------------------------------------------ W1 ------------------------------------------------ */
 
 /** The W1 stage colours, deep to awake: deep the darkest violet, REM the palest, awake amber. Fills, never text. */
-private fun w1StageColor(stage: Int): Color = when (stage) {
+internal fun w1StageColor(stage: Int): Color = when (stage) {
     org.openstrap.app.data.db.SleepStage.DEEP -> Color(0xFF4A3AD1)
     org.openstrap.app.data.db.SleepStage.REM -> Color(0xFFC7BCFF)
     org.openstrap.app.data.db.SleepStage.AWAKE -> Color(0xFFFFC24A)
