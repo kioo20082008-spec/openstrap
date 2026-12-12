@@ -76,7 +76,8 @@ class GattClient(
 
     /**
      * Why the link runs fast now (setup, sync, workout, firmware). A fast connection interval wakes the strap's radio
-     * every 7.5-15 ms and drains it; balanced (30-50 ms) is plenty for pushes and 1 Hz heart rate.
+     * every 7.5-15 ms and drains it; low power (100-125 ms) is plenty for pushes and 1 Hz heart rate, and wakes it
+     * about a third as often as balanced.
      */
     private val fastReasons = mutableSetOf<String>()
 
@@ -88,9 +89,9 @@ class GattClient(
             (fastReasons.isNotEmpty()).takeIf { it != before }
         } ?: return
         val g = gatt ?: return
-        val priority = if (change) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_BALANCED
+        val priority = if (change) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER
         val ok = runCatching { g.requestConnectionPriority(priority) }.getOrDefault(false)
-        log("link ${if (change) "fast" else "balanced"} ($reason ${if (on) "on" else "off"})${if (ok) "" else " refused"}")
+        log("link ${if (change) "fast" else "low power"} ($reason ${if (on) "on" else "off"})${if (ok) "" else " refused"}")
     }
 
     private val callback = object : BluetoothGattCallback() {

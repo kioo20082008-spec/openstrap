@@ -202,7 +202,7 @@ internal class ConnectionManager(
                 connection.value = hooks.connectedState()
                 retries = 0
                 hooks.onConnected(this, s)
-                // Setup is over: the link idles at balanced, and sync, workouts and updates ask for fast when they run.
+                // Setup is over: the link idles at low power, and sync, workouts and updates ask for fast when they run.
                 client.setFast(GattClient.FAST_SETUP, false)
             } catch (e: AuthException) {
                 log("auth failed: ${e.message}")
