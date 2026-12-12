@@ -105,6 +105,19 @@ class WidgetUpdater(
         // Off the main thread: asking the launcher what's placed is seven calls to another process.
         scope.launch { scheduleMidnight() }
         publishPreviews()
+        redrawOnNewVersion()
+    }
+
+    /**
+     * A new version can draw the widgets differently, but the launcher keeps showing the last picture until something
+     * changes. So, once per app version, every placed widget is drawn again on the first start.
+     */
+    private fun redrawOnNewVersion() {
+        val prefs = app.getSharedPreferences(PREVIEW_PREFS, Context.MODE_PRIVATE)
+        val version = BuildConfig.VERSION_CODE
+        if (prefs.getInt(DRAWN_VERSION, -1) == version) return
+        prefs.edit { putInt(DRAWN_VERSION, version) }
+        changedAll()
     }
 
     /** Kinds asked for and not yet refreshed, and whether a refresh is already waiting to take them. Under [pendingLock]. */
@@ -307,6 +320,7 @@ class WidgetUpdater(
 
         private const val PREVIEW_PREFS = "widgets"
         private const val PREVIEW_VERSION = "previews_version"
+        private const val DRAWN_VERSION = "drawn_version"
 
         internal const val ACTION_MOMENT = "org.openstrap.app.widget.MOMENT"
         internal const val ACTION_MIDNIGHT = "org.openstrap.app.widget.MIDNIGHT"
