@@ -8,12 +8,13 @@ package org.openstrap.app.data
  */
 object AutoStart {
     /** While idle, live heart rate is sampled for [PROBE_S] every [PROBE_EVERY_S], unless effort keeps it streaming. */
-    const val PROBE_EVERY_S = 300L
+    const val PROBE_EVERY_S = 600L
     const val PROBE_S = 30L
     /**
      * With no new steps for [STILL_S] (sitting, asleep, the strap on a table), probes come only this often: every live
      * stream lights the heart-rate sensor and the radio, and a still body rarely starts a workout. Once steps come
-     * back, [PROBE_EVERY_S] again; on the charger, none.
+     * back, [PROBE_EVERY_S] (10 min: walking about at work is steps all day, and a real workout keeps going); on the
+     * charger, none.
      */
     const val PROBE_STILL_EVERY_S = 20 * 60L
     const val STILL_S = 10 * 60L
@@ -67,7 +68,11 @@ object AutoStart {
         else -> 5
     }
 
-    /** Whether streaming should go on after a probe: the heart rate is up, or the feet are busy. */
+    /**
+     * Whether streaming should go on after a probe: the heart rate is up, or the feet are running. Brisk walking alone
+     * doesn't: a day on your feet at work is hours of it, with the heart rate barely up, and streaming all that time
+     * drained the strap. A walk that is a workout raises the heart rate, and that keeps it streaming.
+     */
     fun keepStreaming(recent: List<Pair<Long, Int>>, threshold: Int, stepsPerMinute: Int?): Boolean =
-        (stepsPerMinute ?: 0) >= BRISK_STEPS || recent.takeLast(10).let { it.isNotEmpty() && it.map { r -> r.second }.average() >= threshold }
+        (stepsPerMinute ?: 0) >= RUN_STEPS || recent.takeLast(10).let { it.isNotEmpty() && it.map { r -> r.second }.average() >= threshold }
 }

@@ -63,7 +63,8 @@ class AutoStartTest {
     fun keepsStreamingWhileHeartRateOrFeetAreBusy() {
         assertTrue(AutoStart.keepStreaming(hr(0, 30, 130), line, null))
         assertFalse(AutoStart.keepStreaming(hr(0, 30, 80), line, 20))
-        assertTrue(AutoStart.keepStreaming(emptyList(), line, 120))
+        assertFalse(AutoStart.keepStreaming(emptyList(), line, 120))
+        assertTrue(AutoStart.keepStreaming(emptyList(), line, 150))
         assertFalse(AutoStart.keepStreaming(emptyList(), line, null))
     }
 
