@@ -312,7 +312,9 @@ class WidgetSnapshot(
         val dayWorkouts = (w.strap.map { it.start to it.sportType } + w.phone.map { it.start to it.sportType })
             .filter { (start, sport) -> start in day.from..day.to && sport != Workouts.GENERIC_ACTIVITY }
             .sortedBy { it.first }.map { it.second }
-        val recording = (workoutState() as? WorkoutState.Recording)?.let { MomentRecordingInput(it.workout.sportType, it.workout.start) }
+        val recording = (workoutState() as? WorkoutState.Recording)?.let {
+            MomentRecordingInput(it.workout.sportType, it.workout.start, org.openstrap.app.data.WorkoutRecorder.activeSeconds(it.workout, t), it.paused)
+        }
         val minutes = stepsDay?.minutes.orEmpty()
         val hr = read("heart rate", emptyList()) { dao.heartRateOnce(day.from, day.to) }
         val series = Summaries.heartRateSeries(hr, minutes)

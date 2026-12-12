@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Moment widget's live timer while a workout records, in the flat look: a Chronometer ticks on its own, so the
+  widget needs no updates for it. Its size is set in sp from the widget, so it scales with the system font. Bold
+  system sans in the flat ink, tabular figures so the digits don't shift as they tick, one line.
+-->
+<Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_chronometer_flat"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFamily="sans-serif"
+    android:textStyle="bold"
+    android:fontFeatureSettings="tnum"
+    android:letterSpacing="-0.02"
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:singleLine="true"
+    android:textColor="#FFF3F5F7"
+    android:textSize="40sp" />

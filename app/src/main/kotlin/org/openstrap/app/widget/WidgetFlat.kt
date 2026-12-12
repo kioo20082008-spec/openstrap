@@ -71,6 +71,7 @@ internal object Flat {
     val Energy = Color(0xFFFF6B5B)
     val EnergyWord = Color(0xFFFF8A7A)
     val Steps = Color(0xFF4FC3F7)
+    val Heart = Color(0xFFFF5A6E)
 
     /** Recovery's zones: green from [GOOD_FROM], amber from [FAIR_FROM], red below. */
     val Good = Color(0xFF3DDC84)
@@ -275,6 +276,38 @@ internal fun ToneText(parts: List<Pair<String, Color>>, sp: Float, maxWidthDp: F
     val h = layout.height.toFloat().coerceAtLeast(1f)
     Image(
         ImageProvider(renderToBitmap(w, h) { c -> layout.draw(c) }), text.toString(),
+        GlanceModifier.size((w / d).dp, (h / d).dp), contentScale = ContentScale.FillBounds,
+    )
+}
+
+/** [text] at [sp] in Alexandria on at most [maxLines] lines [maxWidthDp] wide, the last cut with an ellipsis. */
+internal fun linesLayout(context: Context, text: String, sp: Float, color: Color, strong: Boolean, maxWidthDp: Float, maxLines: Int): StaticLayout {
+    val d = context.resources.displayMetrics.density
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = WidgetFonts.text(context, strong)
+        textSize = sp * context.resources.configuration.fontScale * d
+        this.color = color.toArgb()
+    }
+    val w = minOf(ceil(Layout.getDesiredWidth(text, paint) + 2f), maxWidthDp * d).toInt().coerceAtLeast(1)
+    return StaticLayout.Builder.obtain(text, 0, text.length, paint, w)
+        .setIncludePad(false)
+        .setMaxLines(maxLines)
+        .setEllipsize(android.text.TextUtils.TruncateAt.END)
+        .build()
+}
+
+/** [layout]'s height, dp. */
+internal fun linesHeight(context: Context, layout: StaticLayout): Float = layout.height / context.resources.displayMetrics.density
+
+/** [layout] as an image, read out as its text. */
+@Composable
+internal fun FlatLines(layout: StaticLayout) {
+    val context = LocalContext.current
+    val d = context.resources.displayMetrics.density
+    val w = layout.width.toFloat().coerceAtLeast(1f)
+    val h = layout.height.toFloat().coerceAtLeast(1f)
+    Image(
+        ImageProvider(renderToBitmap(w, h) { c -> layout.draw(c) }), layout.text.toString(),
         GlanceModifier.size((w / d).dp, (h / d).dp), contentScale = ContentScale.FillBounds,
     )
 }
@@ -843,3 +876,23 @@ private const val START_PILL_SP = 13f
 private const val START_ICON_DP = 14f
 private const val START_GAP_DP = 8f
 private const val START_PAD_DP = 16f
+
+/**
+ * A light pill [hDp] high with [text] in dark bold Alexandria in its middle (Open while a workout records, as Start's
+ * pill), and its width, dp.
+ */
+internal fun lightPill(context: Context, text: String, hDp: Float, density: Float): Pair<Bitmap, Float> {
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = WidgetFonts.text(context, true)
+        textSize = START_PILL_SP * density * context.resources.configuration.fontScale
+        color = Flat.Dark.toArgb()
+    }
+    val wDp = paint.measureText(text) / density + 2 * START_PAD_DP
+    val w = wDp * density
+    val h = hDp * density
+    val fm = paint.fontMetrics
+    return renderToBitmap(w, h) { c ->
+        c.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, fill(Flat.Ink))
+        c.drawText(text, (w - paint.measureText(text)) / 2, h / 2 - (fm.ascent + fm.descent) / 2, paint)
+    } to wDp
+}

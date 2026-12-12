@@ -75,8 +75,11 @@ data class MomentMeters(val sleep: Int?, val recovery: Int?, val energy: Int?)
 /** The last finished workout: its sport and when it ended (epoch seconds). */
 data class MomentWorkout(val sportType: Int, val end: Long)
 
-/** The workout recording now: its sport and when it started (epoch seconds). */
-data class MomentRecordingInput(val sportType: Int, val start: Long)
+/**
+ * The workout recording now: its sport and when it started (epoch seconds), its active time then (seconds, pauses
+ * left out; null for the time since [start]) and whether it was paused.
+ */
+data class MomentRecordingInput(val sportType: Int, val start: Long, val activeSeconds: Long? = null, val paused: Boolean = false)
 
 /**
  * Everything the Moment widget reads, gathered by [MomentWidget.load] from what the app stores and works out, so the
@@ -155,7 +158,25 @@ data class MomentLight(val color: Color, val angle: Float?, val rim: Float = 1f,
 }
 
 /** During a workout: the sport, its tile and "Recording since 17:42". */
-data class MomentRecording(val sport: StartSport, val since: String, val sinceShort: String)
+data class MomentRecording(
+    val sport: StartSport,
+    val since: String,
+    val sinceShort: String,
+    /** The active time [activeMillis] at [atMillis] (epoch ms), for the live timer, standing still while [paused]. */
+    val activeMillis: Long = 0L,
+    val atMillis: Long = 0L,
+    val paused: Boolean = false,
+    /** The latest heart rate, bpm, when it's at most [HEART_FRESH_SECONDS] old; null without one. */
+    val heartRate: Int? = null,
+) {
+    companion object {
+        const val HEART_FRESH_SECONDS = 15 * 60L
+
+        /** The Chronometer's base on the [elapsedRealtime] clock (ms) at [nowMillis] (epoch ms), as Start's. */
+        fun chronometerBase(elapsedRealtime: Long, nowMillis: Long, r: MomentRecording): Long =
+            elapsedRealtime - (r.activeMillis + if (r.paused) 0L else (nowMillis - r.atMillis).coerceAtLeast(0L))
+    }
+}
 
 /**
  * What the Moment widget shows (widgets spec 3.1). Every one-line text comes as options, longest first, and the
@@ -405,6 +426,11 @@ data class MomentWidgetModel(
                     StartSport.recorded(r.sportType),
                     strings.format(R.string.system_widget_moment_recording_since, since),
                     strings.format(R.string.system_widget_since, since),
+                    activeMillis = (r.activeSeconds ?: (t - r.start)).coerceAtLeast(0L) * 1000L,
+                    atMillis = t * 1000L,
+                    paused = r.paused,
+                    heartRate = input.heartRate.lastOrNull()
+                        ?.takeIf { it.x >= t - MomentRecording.HEART_FRESH_SECONDS && it.y > 0f }?.y?.let { Math.round(it) },
                 ),
                 chart = null,
                 light = MomentLight(MetricColors.heart, LightAngle.Below),

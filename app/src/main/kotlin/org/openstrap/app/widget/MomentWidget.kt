@@ -2,6 +2,11 @@ package org.openstrap.app.widget
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.os.SystemClock
+import android.text.TextPaint
+import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -112,11 +117,13 @@ private fun MomentContent(m: MomentWidgetModel) {
         m.light.style(m.mood), open, BITMAP_EXTRA, showStatus = m.recording == null,
         hue = if (m.mood == org.openstrap.app.ui.glow.draw.GlowMood.Day) RingWidget.Energy else RingWidget.Sleep,
     ) { f ->
-        when (f.bucket) {
-            WidgetSizes.Small -> SmallContent(m, f)
-            WidgetSizes.Wide -> if (m.recording == null && m.meters != null) FlatContent(m, m.meters, f)
+        val r = m.recording
+        when {
+            r != null -> FlatRecording(r, f)
+            f.bucket == WidgetSizes.Small -> if (m.meters != null) MomentSmall(m, m.meters, f) else SmallContent(m, f)
+            f.bucket == WidgetSizes.Wide -> if (m.meters != null) FlatContent(m, m.meters, f)
             else WideContent(m, MomentLayout.wide(m, f.contentWidth, f.contentHeight, f.fontScale, f.status), f)
-            else -> if (m.recording == null && m.meters != null) FlatContent(m, m.meters, f)
+            else -> if (m.meters != null) FlatContent(m, m.meters, f)
             else WideContent(m, MomentLayout.large(m, f.contentWidth, f.contentHeight, f.fontScale, f.status), f)
         }
     }
@@ -271,6 +278,249 @@ private fun MeterRow(label: String, value: Int?, hue: Color, text: String, rowH:
         }
     }
 }
+
+/**
+ * The Small in the flat look: the moment's name as the headline (two lines at most) with the strap's button at its
+ * end, then the three meters, Sleep, Recovery and Energy, each its label and value over a 6 dp bar in its hue. Short of
+ * room the name keeps one line, then the meters drop their labels for a dot, the bar and the value on one line.
+ */
+@Composable
+private fun ColumnScope.MomentSmall(m: MomentWidgetModel, meters: MomentMeters, f: WidgetFrame) {
+    val context = LocalContext.current
+    val w = f.flatWidth
+    val status = f.status
+    // In the workout window, Start (light, as everywhere) at the title's end, unless the strap's button is there.
+    val play = m.start.takeIf { status == null }
+    val endW = if (status != null) StatusButton.SIZE_DP else if (play != null) SMALL_PLAY_DP else 0f
+    val titleW = (w - (if (endW > 0f) endW + 6f else 0f)).coerceAtLeast(w * 0.5f)
+    val labelH = maxOf(fontLine(context, Flat.ROW_SP), FlatNumeral.height(SMALL_VALUE_SP))
+    val full = 3 * (labelH + SMALL_BAR_GAP_DP + SMALL_BAR_DP) + 2 * SMALL_METER_GAP_DP
+    val compact = 3 * maxOf(FlatNumeral.height(SMALL_VALUE_SP), Flat.DOT_DP) + 2 * SMALL_METER_GAP_DP
+    val statusH = endW
+    fun fits(lines: Int, metersH: Float): android.text.StaticLayout? {
+        val title = linesLayout(context, m.name, SMALL_HEAD_SP, Flat.Ink, true, titleW, lines)
+        return title.takeIf { maxOf(linesHeight(context, it), statusH) + SMALL_TITLE_GAP_DP + metersH <= f.flatHeight + 0.5f }
+    }
+    var labels = true
+    val title = fits(2, full) ?: fits(1, full) ?: run { labels = false; fits(2, compact) ?: linesLayout(context, m.name, SMALL_HEAD_SP, Flat.Ink, true, titleW, 1) }
+    if (status != null) f.spot.put(0f, status)
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        val button: @Composable () -> Unit = {
+            if (status != null) StatusButtonView(status, f)
+            else if (play != null) Image(
+                ImageProvider(playBitmap(SMALL_PLAY_DP, SMALL_PLAY_ICON_DP, f.density)),
+                contentDescription = m.startLabel,
+                modifier = GlanceModifier.size(SMALL_PLAY_DP.dp).clickable(actionStartActivity(openReady(context, play))),
+                contentScale = ContentScale.FillBounds,
+            )
+        }
+        if (WidgetRtl) { button(); Spacer(GlanceModifier.defaultWeight()); FlatLines(title) }
+        else { FlatLines(title); Spacer(GlanceModifier.defaultWeight()); button() }
+    }
+    Spacer(GlanceModifier.defaultWeight())
+    Column(GlanceModifier.fillMaxWidth()) {
+        meterItems(meters).forEachIndexed { i, (label, value, hue) ->
+            if (i > 0) Spacer(GlanceModifier.height(SMALL_METER_GAP_DP.dp))
+            SmallMeter(label, value.first, hue, value.second ?: NO_VALUE, labels, labelH, f)
+        }
+    }
+}
+
+/** The three meters, Sleep, Recovery and Energy: each its label, its value of 100 with its text, and its hue. */
+private fun meterItems(meters: MomentMeters): List<Triple<String, Pair<Int?, String?>, Color>> = listOf(
+    Triple(Strings.app.get(R.string.widget_sleep_name), meters.sleep to meters.sleep?.toString(), Flat.Sleep),
+    Triple(Strings.app.get(R.string.widget_recovery_name), meters.recovery to meters.recovery?.let { "$it%" }, Flat.Recovery),
+    Triple(Strings.app.get(R.string.widget_energy_name), meters.energy to meters.energy?.toString(), Flat.Energy),
+)
+
+/** A Small's meter: its label and value over the bar, or ([labels] off) a dot, the bar and the value on one line. */
+@Composable
+private fun SmallMeter(label: String, value: Int?, hue: Color, text: String, labels: Boolean, labelH: Float, f: WidgetFrame) {
+    val context = LocalContext.current
+    val share = (value ?: 0).coerceIn(0, 100) / 100f
+    val fit = FlatNumeral.measure(context, text, null, SMALL_VALUE_SP, SMALL_VALUE_DP)
+    val number: @Composable () -> Unit = { FlatNumber(text, null, fit, f.density, "$label $text") }
+    if (labels) {
+        Column(GlanceModifier.fillMaxWidth()) {
+            Row(GlanceModifier.fillMaxWidth().height(labelH.dp), verticalAlignment = Alignment.CenterVertically) {
+                val name: @Composable () -> Unit = { FontText(label, Flat.ROW_SP, Flat.Label, maxWidthDp = f.flatWidth - SMALL_VALUE_DP - 4f) }
+                if (WidgetRtl) { number(); Spacer(GlanceModifier.defaultWeight()); name() }
+                else { name(); Spacer(GlanceModifier.defaultWeight()); number() }
+            }
+            Spacer(GlanceModifier.height(SMALL_BAR_GAP_DP.dp))
+            Image(
+                ImageProvider(meterBitmap(f.flatDrawWidth, SMALL_BAR_DP, share, hue, f.density)), null,
+                GlanceModifier.fillMaxWidth().height(SMALL_BAR_DP.dp), contentScale = ContentScale.FillBounds,
+            )
+        }
+        return
+    }
+    val track = (f.flatDrawWidth - Flat.DOT_DP - SMALL_VALUE_DP - 2 * SMALL_SIDE_GAP_DP).coerceAtLeast(8f)
+    val bar = ImageProvider(meterBitmap(track, SMALL_BAR_DP, share, hue, f.density))
+    val valueBox: @Composable () -> Unit = {
+        Box(GlanceModifier.width(SMALL_VALUE_DP.dp), contentAlignment = if (WidgetRtl) Alignment.CenterStart else Alignment.CenterEnd) { number() }
+    }
+    Row(GlanceModifier.fillMaxWidth().height(fit.height.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (WidgetRtl) {
+            valueBox()
+            Spacer(GlanceModifier.width(SMALL_SIDE_GAP_DP.dp))
+            Image(bar, null, GlanceModifier.defaultWeight().height(SMALL_BAR_DP.dp), contentScale = ContentScale.FillBounds)
+            Spacer(GlanceModifier.width(SMALL_SIDE_GAP_DP.dp))
+            Dot(hue)
+        } else {
+            Dot(hue)
+            Spacer(GlanceModifier.width(SMALL_SIDE_GAP_DP.dp))
+            Image(bar, null, GlanceModifier.defaultWeight().height(SMALL_BAR_DP.dp), contentScale = ContentScale.FillBounds)
+            Spacer(GlanceModifier.width(SMALL_SIDE_GAP_DP.dp))
+            valueBox()
+        }
+    }
+}
+
+/** The Small's headline, sp; its meters' value size, the value column, the bar, the gaps, dp. */
+private const val SMALL_HEAD_SP = 14f
+private const val SMALL_VALUE_SP = 13f
+private const val SMALL_VALUE_DP = 36f
+private const val SMALL_BAR_DP = 6f
+private const val SMALL_BAR_GAP_DP = 4f
+private const val SMALL_METER_GAP_DP = 7f
+private const val SMALL_SIDE_GAP_DP = 6f
+private const val SMALL_TITLE_GAP_DP = 8f
+private const val SMALL_PLAY_DP = 32f
+private const val SMALL_PLAY_ICON_DP = 13f
+
+/**
+ * While a workout records, in the flat look, at every size: the sport at the top (its tile, its name and "Recording
+ * since 17:42", and Open, a light pill, on the Wide and Large; its icon and name on the Small), the active time big as
+ * the hero, and the latest heart rate under it with a dot in the heart's hue. The whole widget opens the live screen.
+ */
+@Composable
+private fun ColumnScope.FlatRecording(r: MomentRecording, f: WidgetFrame) {
+    val context = LocalContext.current
+    val small = f.bucket == WidgetSizes.Small
+    val w = f.flatWidth
+    val bpm = Strings.app.get(R.string.core_detail_label_bpm_latest)
+    // The heart's line: the rate and its unit, and the start on the Small, which has no line for it at the top.
+    val heart: List<Pair<String, Color>> = r.heartRate?.let { hr ->
+        listOf(hr.toString() to Flat.Ink, " $bpm" to Flat.Muted)
+    } ?: if (small) listOf(r.sinceShort to Flat.Muted) else emptyList()
+    val heartH = if (heart.isEmpty()) 0f else fontLine(context, REC_LINE_SP) + REC_HEART_GAP_DP
+    val topH = if (small) maxOf(fontLine(context, Flat.LABEL_SP), REC_ICON_DP) else REC_TILE_DP
+    val long = r.activeMillis >= LONG_TIMER_MS
+    val base = when (f.bucket) {
+        WidgetSizes.Small -> 34f
+        WidgetSizes.Large -> 64f
+        else -> 46f
+    }
+    val byHeight = (f.flatHeight - topH - Flat.TOP_GAP_DP - heartH) / (TIMER_LINE * f.fontScale)
+    val timerSp = minOf(base, byHeight, timerSpForWidth(w, long, f.fontScale)).coerceAtLeast(14f)
+    if (small) {
+        Row(GlanceModifier.fillMaxWidth().height(topH.dp), verticalAlignment = Alignment.CenterVertically) {
+            val icon: @Composable () -> Unit = {
+                Image(
+                    ImageProvider(iconBitmap(SportIcons.of(r.sport.shownType), Flat.Steps, REC_ICON_DP, f.density)), null,
+                    GlanceModifier.size(REC_ICON_DP.dp), contentScale = ContentScale.FillBounds,
+                )
+            }
+            val name: @Composable () -> Unit = {
+                FontText(r.sport.name, Flat.LABEL_SP, Flat.Label, medium = true, maxWidthDp = w - REC_ICON_DP - Flat.DOT_GAP_DP)
+            }
+            if (WidgetRtl) { Spacer(GlanceModifier.defaultWeight()); name(); Spacer(GlanceModifier.width(Flat.DOT_GAP_DP.dp)); icon() }
+            else { icon(); Spacer(GlanceModifier.width(Flat.DOT_GAP_DP.dp)); name() }
+        }
+    } else {
+        RecordingTop(r, f)
+    }
+    Spacer(GlanceModifier.defaultWeight())
+    FlatTimer(r, timerSp)
+    if (heart.isNotEmpty()) {
+        Spacer(GlanceModifier.height(REC_HEART_GAP_DP.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val dot: @Composable () -> Unit = { Dot(Flat.Heart) }
+            val line: @Composable () -> Unit = { ToneText(heart, REC_LINE_SP, w - Flat.DOT_DP - Flat.DOT_GAP_DP) }
+            if (WidgetRtl) { line(); Spacer(GlanceModifier.width(Flat.DOT_GAP_DP.dp)); dot() }
+            else { dot(); Spacer(GlanceModifier.width(Flat.DOT_GAP_DP.dp)); line() }
+        }
+    }
+}
+
+/** The Wide's and Large's top row: the sport's tile, its name over "Recording since 17:42", and Open at the end. */
+@Composable
+private fun RecordingTop(r: MomentRecording, f: WidgetFrame) {
+    val context = LocalContext.current
+    val (pill, pillW) = lightPill(context, MomentLayout.OPEN, REC_PILL_DP, f.density)
+    val room = (f.flatWidth - REC_TILE_DP - pillW - 2 * REC_ROW_GAP_DP).coerceAtLeast(40f)
+    val tile: @Composable () -> Unit = {
+        Image(
+            ImageProvider(
+                tileBitmap(SportIcons.of(r.sport.shownType), REC_TILE_DP, REC_TILE_CORNER_DP, REC_TILE_ICON_DP, f.density, Flat.Steps.copy(alpha = 0.12f), Flat.Steps),
+            ),
+            null, GlanceModifier.size(REC_TILE_DP.dp), contentScale = ContentScale.FillBounds,
+        )
+    }
+    val texts: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (WidgetRtl) Alignment.End else Alignment.Start) {
+            FontText(r.sport.name, REC_NAME_SP, Flat.Ink, strong = true, maxWidthDp = room)
+            Spacer(GlanceModifier.height(2.dp))
+            FontText(r.since, Flat.LINE_SP, Flat.Muted, maxWidthDp = room)
+        }
+    }
+    val open: @Composable () -> Unit = {
+        Image(
+            ImageProvider(pill), MomentLayout.OPEN,
+            GlanceModifier.size(pillW.dp, REC_PILL_DP.dp).clickable(actionStartActivity(openLiveWorkout(context))),
+            contentScale = ContentScale.FillBounds,
+        )
+    }
+    Row(GlanceModifier.fillMaxWidth().height(REC_TILE_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (WidgetRtl) {
+            open(); Spacer(GlanceModifier.defaultWeight()); texts(); Spacer(GlanceModifier.width(REC_ROW_GAP_DP.dp)); tile()
+        } else {
+            tile(); Spacer(GlanceModifier.width(REC_ROW_GAP_DP.dp)); texts(); Spacer(GlanceModifier.defaultWeight()); open()
+        }
+    }
+}
+
+/**
+ * The live timer in the flat look: a RemoteViews Chronometer, which ticks on its own with no widget updates, at [sp]
+ * (the system font scales it). Its base puts the workout's active time at now; paused, it stands still.
+ */
+@Composable
+private fun FlatTimer(r: MomentRecording, sp: Float) {
+    val context = LocalContext.current
+    val views = RemoteViews(context.packageName, R.layout.widget_chronometer_flat).apply {
+        val base = MomentRecording.chronometerBase(SystemClock.elapsedRealtime(), System.currentTimeMillis(), r)
+        setChronometer(R.id.widget_chronometer_flat, base, null, !r.paused)
+        setTextViewTextSize(R.id.widget_chronometer_flat, TypedValue.COMPLEX_UNIT_SP, sp)
+    }
+    AndroidRemoteViews(views)
+}
+
+/** The timer's size, sp, at which "0:00:00" ("00:00" while it's under the hour mark) is no wider than [w] dp. */
+private fun timerSpForWidth(w: Float, long: Boolean, fontScale: Float): Float {
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textSize = 100f
+        letterSpacing = -0.02f
+    }
+    val perSp = paint.measureText(if (long) "0:00:00" else "00:00") / 100f
+    return w * 0.96f / (perSp * fontScale).coerceAtLeast(0.01f)
+}
+
+/** The timer's line for its size, and the active time from which it's sized for hours (it may pass the hour unseen). */
+private const val TIMER_LINE = 1.2f
+private const val LONG_TIMER_MS = 45 * 60 * 1000L
+
+/** The recording's sport tile, its icon, its corner, the Small's icon, Open's height, the gaps, dp; the lines, sp. */
+private const val REC_TILE_DP = 40f
+private const val REC_TILE_ICON_DP = 20f
+private const val REC_TILE_CORNER_DP = 12f
+private const val REC_ICON_DP = 16f
+private const val REC_PILL_DP = 34f
+private const val REC_ROW_GAP_DP = 10f
+private const val REC_HEART_GAP_DP = 6f
+private const val REC_NAME_SP = 14f
+private const val REC_LINE_SP = 12f
 
 /** The day's name and the live clock beside it, muted. */
 @Composable

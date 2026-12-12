@@ -41,8 +41,8 @@ class WidgetTriggersTest {
 
     @Test fun `a pause or a resume refreshes Start alone`() {
         val paused = recording.copy(workout = recording.workout.copy(pausedAt = NOW))
-        assertEquals(setOf(WidgetKind.Start), workoutKinds(recording, paused))
-        assertEquals(setOf(WidgetKind.Start), workoutKinds(paused, recording))
+        assertEquals(setOf(WidgetKind.Moment, WidgetKind.Start), workoutKinds(recording, paused))
+        assertEquals(setOf(WidgetKind.Moment, WidgetKind.Start), workoutKinds(paused, recording))
     }
 
     @Test fun `the same state, or a new reading while recording, refreshes nothing`() {

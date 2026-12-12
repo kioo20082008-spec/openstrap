@@ -19,7 +19,7 @@ import org.openstrap.protocol.services.StepTotals
  * Which widgets a workout's state moving from [previous] to [next] refreshes (widgets spec 7). Starting or ending a
  * workout changes the moment and the Start widget, and so does any other change of state class: a summary closing can
  * follow a discard, which takes a workout out of Start's week and Moment's after a workout. A pause or a resume stops
- * or restarts Start's timer. Nothing before the first state is known ([previous] null).
+ * or restarts Start's and Moment's timers. Nothing before the first state is known ([previous] null).
  */
 fun workoutKinds(previous: WorkoutState?, next: WorkoutState): Set<WidgetKind> {
     if (previous == null) return emptySet()
@@ -28,7 +28,7 @@ fun workoutKinds(previous: WorkoutState?, next: WorkoutState): Set<WidgetKind> {
     return when {
         (previous is WorkoutState.Recording) != (next is WorkoutState.Recording) -> setOf(WidgetKind.Moment, WidgetKind.Start)
         previous::class != next::class -> setOf(WidgetKind.Moment, WidgetKind.Start)
-        paused != null && wasPaused != null && paused != wasPaused -> setOf(WidgetKind.Start)
+        paused != null && wasPaused != null && paused != wasPaused -> setOf(WidgetKind.Moment, WidgetKind.Start)
         else -> emptySet()
     }
 }
