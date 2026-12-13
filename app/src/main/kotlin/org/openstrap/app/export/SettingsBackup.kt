@@ -48,6 +48,7 @@ object SettingsBackup {
             FIRST_SCORE_DAY to Type.LONG,
             LIVE_HR to Type.BOOLEAN,
             AUTO_START_WORKOUTS to Type.BOOLEAN,
+            AUTO_START_CHOSEN to Type.BOOLEAN,
             WEAR_REMINDER to Type.BOOLEAN,
             WORKOUT_LIVE_VIEW to Type.INT,
             WORKOUT_SIDES to Type.STRING,

@@ -234,7 +234,8 @@ internal class SyncCoordinator(
 
     private companion object {
         const val MIN_SYNC_GAP_SECONDS = 15 * 60L
-        const val AUTO_SYNC_SECONDS = 15 * 60L
+        /** Background syncs hourly, as Zepp does: each one runs the link fast and moves data, which costs the strap. */
+        const val AUTO_SYNC_SECONDS = 60 * 60L
         const val FOREGROUND_GAP_SECONDS = 3 * 60L
         const val FOREGROUND_CHECK_SECONDS = 60L
         const val AWAIT_IDLE_MS = 30_000L

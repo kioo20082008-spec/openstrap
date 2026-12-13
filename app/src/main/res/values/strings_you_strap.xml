@@ -149,4 +149,9 @@
     <string name="you_strap_stat_use">Battery use</string>
     <string name="you_strap_stat_use_value">About <xliff:g id="per_day" example="12">%1$d</xliff:g>%% a day</string>
     <string name="you_strap_stat_use_none">After a few hours</string>
+    <!-- Strap page: the battery since the last charge as a chart. -->
+    <string name="you_strap_chart_title">Battery since the last charge</string>
+    <string name="you_strap_chart_waiting">The chart shows after a few hours of readings</string>
+    <string name="you_strap_chart_from">From the charge</string>
+    <string name="you_strap_chart_empty">Empty in about <xliff:g id="days" example="5.5">%1$s</xliff:g> days</string>
 </resources>

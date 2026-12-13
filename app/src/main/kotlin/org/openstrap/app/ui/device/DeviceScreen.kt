@@ -209,6 +209,7 @@ fun DeviceScreen(
                 firmware = info?.firmware ?: (connection as? ConnectionState.Connected)?.firmware,
             )
         }
+        item { BatteryChartCard(batteryLog, lastCharge, System.currentTimeMillis() / 1000) }
         val failed = connection as? ConnectionState.Failed
         if (failed?.keyRejected == true) item { KeyRejectedPanel(failed.reason, onPairAgain = vm::forget) }
         else item {

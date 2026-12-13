@@ -98,4 +98,8 @@
     <string name="you_strap_stat_use">الاستهلاك</string>
     <string name="you_strap_stat_use_value">قرابة ⁨%1$d⁩%% يومياً</string>
     <string name="you_strap_stat_use_none">يظهر بعد كم ساعة</string>
+    <string name="you_strap_chart_title">البطارية من آخر شحن</string>
+    <string name="you_strap_chart_waiting">الرسم يظهر بعد كم ساعة من القراءات</string>
+    <string name="you_strap_chart_from">من الشحن</string>
+    <string name="you_strap_chart_empty">تخلص بعد قرابة ⁨%1$s⁩ يوم</string>
 </resources>

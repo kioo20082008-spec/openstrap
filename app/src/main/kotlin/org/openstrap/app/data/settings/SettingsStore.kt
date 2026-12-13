@@ -218,11 +218,21 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
 
     private val autoStartKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.AUTO_START_WORKOUTS)
 
-    /** Notice a workout as it starts and offer to record it from where it began ([org.openstrap.app.data.AutoStart]). On by default. */
-    val autoStartWorkouts: Flow<Boolean> = read { it[autoStartKey] ?: true }
+    /** Set once the user has chosen auto-start themselves, after it went off by default (it cost the strap battery). */
+    private val autoStartChosenKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.AUTO_START_CHOSEN)
+
+    /**
+     * Notice a workout as it starts and offer to record it from where it began ([org.openstrap.app.data.AutoStart]).
+     * Off by default: its heart-rate checks cost the strap battery. A value stored before the user chose it (the old
+     * default) doesn't count.
+     */
+    val autoStartWorkouts: Flow<Boolean> = read { if (it[autoStartChosenKey] == true) it[autoStartKey] ?: false else false }
 
     suspend fun setAutoStartWorkouts(enabled: Boolean) {
-        store.edit { it[autoStartKey] = enabled }
+        store.edit {
+            it[autoStartKey] = enabled
+            it[autoStartChosenKey] = true
+        }
     }
 
     private val wearReminderKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.WEAR_REMINDER)
@@ -957,6 +967,7 @@ object SettingsKeys {
     const val ZEPP_APP_TTL = "zepp_app_ttl"
     const val LIVE_HR = "live_hr"
     const val AUTO_START_WORKOUTS = "auto_start_workouts"
+    const val AUTO_START_CHOSEN = "auto_start_chosen"
     const val WEAR_REMINDER = "wear_reminder"
     const val STRAP_SESSIONS = "strap_sessions"
     const val WORKOUT_LIVE_VIEW = "workout_live_view"

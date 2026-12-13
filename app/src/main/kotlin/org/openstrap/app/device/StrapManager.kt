@@ -436,7 +436,7 @@ class StrapManager(
     /**
      * Wear / off-body, as Zepp does for the strap (07 §4 N5): with the app's switch on, turns on the strap's wear
      * reminder (GENERAL key 44), then follows DEVICE_INFORMATION key 16 as read on connect, as pushed, and as polled
-     * every minute. Ends with this connection.
+     * every 5 minutes. Ends with this connection.
      */
     private fun CoroutineScope.watchWear(s: ChannelSession) = launch {
         if (!s.services.has(Endpoints.SETTINGS)) return@launch
@@ -447,7 +447,7 @@ class StrapManager(
             }
         }
         // Firmware 3.25.0.3 didn't push key 16 when taken off or put back on (2026-10-23), though a fresh read had it
-        // right; poll so a change shows within a minute. The reply also reaches settingsChanged, and onWear dedupes.
+        // right; poll so a change shows within 5 minutes. The reply also reaches settingsChanged, and onWear dedupes.
         launch {
             while (isActive && connections.session === s) {
                 delay(WEAR_POLL_MS)
@@ -568,13 +568,25 @@ class StrapManager(
                 }
             }
         }
-        catching { s.send(Endpoints.REALTIME_ACTIVITY, RealtimeSteps.NOTIFY_ON) }.onFailure { log("steps notify failed: $it") }
-        // Pushes may only come while walking; poll as a fallback.
+        // Live step pushes and the minute poll only while someone is looking (the app on screen, a workout, live heart
+        // rate). In the background the strap pushed a message for every few steps and answered a poll every minute all
+        // day, which kept its radio busy: there, a poll every 15 minutes is enough for the widgets.
+        var notifying: Boolean? = null
+        var lastQuery = 0L
         while (isActive && connections.session === s) {
-            if (!firmwareUpdating.value) {
-                catching { s.send(Endpoints.REALTIME_ACTIVITY, RealtimeSteps.QUERY) }.onFailure { log("steps query failed: $it") }
+            val want = stepsWanted || live.isRunning
+            if (want != notifying && !firmwareUpdating.value) {
+                val sent = catching { s.send(Endpoints.REALTIME_ACTIVITY, if (want) RealtimeSteps.NOTIFY_ON else RealtimeSteps.NOTIFY_OFF) }
+                sent.onFailure { log("steps notify failed: $it") }
+                if (sent.isSuccess) notifying = want
             }
-            delay(60_000)
+            val every = if (want) 60_000L else BACKGROUND_STEPS_MS
+            val now = System.currentTimeMillis()
+            if (now - lastQuery >= every && !firmwareUpdating.value) {
+                catching { s.send(Endpoints.REALTIME_ACTIVITY, RealtimeSteps.QUERY) }.onFailure { log("steps query failed: $it") }
+                lastQuery = now
+            }
+            delay(15_000)
         }
     }
 
@@ -642,7 +654,11 @@ class StrapManager(
 
     override fun setLiveHeartRate(enabled: Boolean) = live.setEnabled(enabled)
 
+    /** The app is on screen: steps come live ([watchSteps]). */
+    @Volatile private var stepsWanted = false
+
     override fun setAppVisible(visible: Boolean) {
+        stepsWanted = visible
         live.setAppVisible(visible)
         syncs.setAppVisible(visible)
     }
@@ -724,6 +740,9 @@ class StrapManager(
     }
 
     private companion object {
-        const val WEAR_POLL_MS = 60_000L
+        /** Wear checks every 5 minutes: each minute kept the strap's radio answering all day. */
+        const val WEAR_POLL_MS = 5 * 60_000L
+        /** How often the step total is asked for while nobody is looking. */
+        const val BACKGROUND_STEPS_MS = 15 * 60_000L
     }
 }

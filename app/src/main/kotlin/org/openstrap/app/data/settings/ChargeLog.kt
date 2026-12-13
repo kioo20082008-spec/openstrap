@@ -28,7 +28,8 @@ object BatteryLog {
     const val WINDOW_S = 24 * 3600L
     /** Shorter than this and a point or two of rounding would swing the daily figure too far. */
     const val MIN_SPAN_S = 4 * 3600L
-    private const val KEEP_S = 2 * WINDOW_S
+    /** Two weeks: the whole stretch since a charge, for the chart; a charge starts the log again anyway. */
+    private const val KEEP_S = 14 * 24 * 3600L
 
     fun parse(log: String?): List<Pair<Long, Int>> =
         log.orEmpty().split(',').mapNotNull { e ->
