@@ -298,14 +298,16 @@ internal fun GlowWidget(
 
 /**
  * A metric widget in the flat look ([FlatMetric]): the flat graphite card, the content [Flat.SIDE_DP] in from the
- * sides and [Flat.TOP_DP] from the top and bottom, the strap's status button where the label row puts it.
+ * sides and [Flat.TOP_DP] from the top and bottom, the strap's status button where the label row puts it. [background]
+ * draws the card (the frame, its dp corner): the flat graphite unless a widget brings its own.
  */
 @Composable
 internal fun FlatWidget(
     open: Intent, bitmapExtra: Double, showStatus: Boolean = true,
+    background: (WidgetFrame, Float) -> Bitmap = { f, corner -> flatCard(f.drawWidth, f.drawHeight, corner, f.density) },
     content: @Composable ColumnScope.(WidgetFrame) -> Unit,
 ) = CardWidget(
-    open, bitmapExtra, Flat.SIDE_DP, showStatus, { f, corner -> flatCard(f.drawWidth, f.drawHeight, corner, f.density) }, content,
+    open, bitmapExtra, Flat.SIDE_DP, showStatus, background, content,
     topPadding = Flat.TOP_DP, bottomPadding = Flat.BOTTOM_DP, statusSide = Flat.SIDE_DP, maxCorner = Flat.CORNER_DP,
 )
 

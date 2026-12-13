@@ -214,11 +214,22 @@ internal object FlatNumeral {
         return Fit(size, ceil((n + u) * size / REFERENCE + 2f), height(size, number), descent(size, number))
     }
 
-    /** The number at [fit], drawn at [density] px a dp: the digits in ink, the unit after them muted. */
-    fun bitmap(context: Context, number: String, unit: String?, fit: Fit, density: Float): Bitmap {
+    /**
+     * The number at [fit], drawn at [density] px a dp: the digits in ink, the unit after them muted. With [fill] the
+     * digits run from white at the top to [fill] at the foot.
+     */
+    fun bitmap(context: Context, number: String, unit: String?, fit: Fit, density: Float, fill: Color? = null): Bitmap {
         val size = fit.size * density
         val baseline = (fit.height - fit.descent) * density
         val n = paint(context, size, WEIGHT, Flat.Ink).apply { letterSpacing = TRACKING }
+        if (fill != null) {
+            n.color = android.graphics.Color.WHITE
+            n.shader = android.graphics.LinearGradient(
+                0f, baseline - size * CAP, 0f, baseline,
+                intArrayOf(android.graphics.Color.WHITE, android.graphics.Color.WHITE, fill.toArgb()), floatArrayOf(0f, 0.3f, 1f),
+                android.graphics.Shader.TileMode.CLAMP,
+            )
+        }
         return renderToBitmap(fit.width * density, fit.height * density) { c ->
             c.drawText(number, density, baseline, n)
             unit?.let {
@@ -229,12 +240,12 @@ internal object FlatNumeral {
     }
 }
 
-/** The number at [fit], read out as [description]. */
+/** The number at [fit], read out as [description], its digits shaded down to [fill] when given. */
 @Composable
-internal fun FlatNumber(number: String, unit: String?, fit: FlatNumeral.Fit, density: Float, description: String?) {
+internal fun FlatNumber(number: String, unit: String?, fit: FlatNumeral.Fit, density: Float, description: String?, fill: Color? = null) {
     val context = LocalContext.current
     Image(
-        ImageProvider(FlatNumeral.bitmap(context, number, unit, fit, density)),
+        ImageProvider(FlatNumeral.bitmap(context, number, unit, fit, density, fill)),
         contentDescription = description,
         modifier = GlanceModifier.size(fit.width.dp, fit.height.dp),
         contentScale = ContentScale.FillBounds,
