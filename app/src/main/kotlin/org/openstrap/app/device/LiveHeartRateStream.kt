@@ -41,7 +41,11 @@ internal class LiveHeartRateStream(
 
     private var liveJob: Job? = null
 
-    /** Live HR streams only while the app is on screen, where it's shown, or while a workout records it. */
+    /**
+     * Live HR streams only while the app is on screen, where it's shown, or while a workout records it. None of these
+     * needs the fast link: one reading a second fits low power, and a workout held fast for its whole length drained
+     * the strap.
+     */
     @Volatile private var appVisible = false
     @Volatile private var workoutActive = false
 
@@ -66,7 +70,6 @@ internal class LiveHeartRateStream(
     fun setWorkoutActive(active: Boolean) {
         if (active == workoutActive) return
         workoutActive = active
-        link.gatt?.setFast(GattClient.FAST_WORKOUT, active)
         log(if (active) "workout started: live hr stays on in the background" else "workout ended")
         refresh()
     }
@@ -114,8 +117,6 @@ internal class LiveHeartRateStream(
         liveHeartRate.value = null
         val s = link.activeSession ?: return
         val client = link.gatt ?: return
-        // A reconnect brings a new client: a workout still recording asks it for the fast link again.
-        if (workoutActive) client.setFast(GattClient.FAST_WORKOUT, true)
         liveJob = scope.launch {
             try {
                 listen(s, client)

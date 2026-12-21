@@ -785,12 +785,13 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
     val lastCharge: Flow<LastCharge?> = read { prefs -> prefs[strapChargedAt]?.let { LastCharge(it, prefs[strapChargedPercent]) } }
 
     /**
-     * The connected strap's battery and charging, written when either changes. A reading while charging, or one that
-     * jumped up from the last ([ChargeLog.charged]), is also a charge: it sets [lastCharge] to [nowSeconds].
+     * The connected strap's battery and charging, written when either changes. A reading while charging, the one that
+     * ends it (the unplug), or one that jumped up from the last ([ChargeLog.charged]), is also a charge: it sets
+     * [lastCharge] to [nowSeconds].
      */
     suspend fun setStrapBattery(percent: Int, charging: Boolean, nowSeconds: Long = System.currentTimeMillis() / 1000) {
         store.edit {
-            val charged = ChargeLog.charged(it[strapBattery], percent, charging)
+            val charged = ChargeLog.charged(it[strapBattery], percent, charging, wasCharging = it[strapCharging] == true)
             if (charged) {
                 it[strapChargedAt] = nowSeconds
                 it[strapChargedPercent] = percent

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Start preview's sport tile: the rings card grey, 16 dp corners (widgets spec 3.5). -->
+<!-- The Start preview's sport tile: Steps' blue at 12% on the card, 16 dp corners (widgets spec 3.5). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FF17171B" />
+    <solid android:color="#FF1A303A" />
     <corners android:radius="16dp" />
 </shape>

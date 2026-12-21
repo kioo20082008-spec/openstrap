@@ -32,15 +32,11 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.unit.ColorProvider
 import org.openstrap.app.MainActivity
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.data.WidgetKind
 import org.openstrap.app.ui.glow.draw.drawGhostLine
-import org.openstrap.app.ui.glow.draw.drawStageStrip
 import org.openstrap.app.ui.glow.draw.ghostLineGeometry
 import org.openstrap.app.ui.glow.draw.renderToBitmap
 import org.openstrap.app.ui.theme.MetricColors
@@ -95,15 +91,6 @@ internal fun openToday(context: Context): Intent =
 /* Layout                                                                                            */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** The moment's name: every widget's title (spec 3.1). */
-private val NameStyle = WidgetType.title
-
-/** The sport's name while recording: Body 500 on the Small, the hero's light type on the Wide and Large. */
-private val SportStyle = WidgetType.body.copy(fontWeight = FontWeight.Medium)
-
-/** Open's word, black on its white pill. */
-private val OpenStyle = WidgetType.body.copy(color = ColorProvider(Color.Black), fontWeight = FontWeight.Medium)
-
 /** Room for the dots, the chart, play and the tile beside the backgrounds, in the bitmap budget. */
 private const val BITMAP_EXTRA = 1.4
 
@@ -142,7 +129,7 @@ private fun ColumnScope.SmallContent(m: MomentWidgetModel, f: WidgetFrame) {
     val r = m.recording
     if (r != null) {
         if (fit.tile > 0f) { Gap(); Tile(r, fit.tile, f) }
-        fit.sport?.let { Gap(); Text(it.text, style = SportStyle.copy(fontSize = it.sp.sp), maxLines = 1) }
+        fit.sport?.let { Gap(); FontText(it.text, it.sp, Flat.Ink, medium = true, maxWidthDp = f.contentWidth) }
         fit.since?.let { Gap(); Since(it, f) }
     } else if (fit.dot > 0f) {
         Gap()
@@ -153,9 +140,9 @@ private fun ColumnScope.SmallContent(m: MomentWidgetModel, f: WidgetFrame) {
                 Play(m, f)
             }
         }
-        fit.word?.let { Gap(); Text(it.text, style = WidgetType.word.copy(fontSize = it.sp.sp), maxLines = 1) }
+        fit.word?.let { Gap(); FontText(it.text, it.sp, Flat.Muted, maxWidthDp = f.contentWidth) }
     } else {
-        fit.waiting?.let { Gap(); Text(it.text, style = WidgetType.secondary.copy(fontSize = it.sp.sp), maxLines = 1) }
+        fit.waiting?.let { Gap(); FontText(it.text, it.sp, Flat.Muted, maxWidthDp = f.contentWidth) }
         if (fit.play) { Gap(); Play(m, f) }
     }
     Spacer(GlanceModifier.height(edge.dp))
@@ -174,13 +161,13 @@ private fun ColumnScope.WideContent(m: MomentWidgetModel, fit: MomentLayout.Fit,
             if (fit.open) OpenPill(f)
         }
         if (fit.tile > 0f) { Gap(); Tile(r, fit.tile, f) }
-        fit.sport?.let { Gap(); Text(it.text, style = WidgetType.hero.copy(fontSize = it.sp.sp), maxLines = 1) }
+        fit.sport?.let { Gap(); FontText(it.text, it.sp, Flat.Ink, maxWidthDp = f.contentWidth) }
         fit.since?.let { Gap(); Since(it, f) }
     } else {
         Top(fit, f, edge)
-        fit.sentence?.let { Gap(); Text(it.text, style = WidgetType.hero.copy(fontSize = it.sp.sp), maxLines = MomentLayout.SENTENCE_LINES) }
+        fit.sentence?.let { Gap(); FlatLines(linesLayout(LocalContext.current, it.text, it.sp, Flat.Ink, false, f.contentWidth, MomentLayout.SENTENCE_LINES)) }
         fit.row?.let { Gap(); NumberRow(m, it, f) }
-        fit.waiting?.let { Gap(); Text(it.text, style = WidgetType.secondary.copy(fontSize = it.sp.sp), maxLines = 1) }
+        fit.waiting?.let { Gap(); FontText(it.text, it.sp, Flat.Muted, maxWidthDp = f.contentWidth) }
         if (fit.chart > 0f) m.chart?.let { Gap(); Chart(it, fit.chart, f) }
     }
     Spacer(GlanceModifier.height(edge.dp))
@@ -552,13 +539,13 @@ private const val METER_VALUE_SP = 14f
 private const val NO_VALUE = "–"
 
 @Composable
-private fun Name(name: MomentLayout.Line) = Text(name.text, style = NameStyle.copy(fontSize = name.sp.sp), maxLines = 1)
+private fun Name(name: MomentLayout.Line) = FontText(name.text, name.sp, Flat.Ink, strong = true)
 
 /** The top row: the moment's name, with the strap status button at its right when it shows (spec 5), [above] dp under the content's top. */
 @Composable
 private fun Top(fit: MomentLayout.Fit, f: WidgetFrame, above: Float) {
     val top = fit.top
-    if (top != null) TopRowView(fit.name.text, null, top, f, above, NameStyle) else Name(fit.name)
+    if (top != null) TopRowView(fit.name.text, null, top, f, above) else Name(fit.name)
 }
 
 /** The dots with the word beside them, the figure or the Start button on the right, bottoms aligned. */
@@ -568,12 +555,12 @@ private fun NumberRow(m: MomentWidgetModel, row: MomentLayout.NumberRow, f: Widg
         DotNumber(m.number.orEmpty(), row.dot, f.density, m.numberDescription)
         row.word?.let {
             Spacer(GlanceModifier.width(MomentLayout.WORD_GAP_DP.dp))
-            Text(it.text, style = WidgetType.word.copy(fontSize = it.sp.sp), maxLines = 1)
+            FontText(it.text, it.sp, Flat.Muted, maxWidthDp = f.contentWidth)
         }
         Spacer(GlanceModifier.defaultWeight())
         when {
             row.play -> Play(m, f)
-            row.figure != null -> Text(row.figure.text, style = WidgetType.secondary.copy(fontSize = row.figure.sp.sp), maxLines = 1)
+            row.figure != null -> FontText(row.figure.text, row.figure.sp, Flat.Muted)
         }
     }
 }
@@ -598,8 +585,11 @@ private fun Chart(chart: MomentChart, height: Float, f: WidgetFrame) {
     val h = height * f.density
     val bitmap = renderToBitmap(w, h) { c ->
         when (chart.kind) {
-            MomentChartKind.Stages -> drawStageStrip(c, chart.stages, w, h)
-            MomentChartKind.Line -> ghostLineGeometry(chart.shares, null, 1f, w, h, f.density)?.let { drawGhostLine(c, it, Color.White, f.density) }
+            MomentChartKind.Stages -> c.drawBitmap(
+                hypnogram(w, h, f.density, chart.stages, chart.stages.minOfOrNull { it.start } ?: 0L, chart.stages.maxOfOrNull { it.end } ?: 0L),
+                0f, 0f, null,
+            )
+            MomentChartKind.Line -> ghostLineGeometry(chart.shares, null, 1f, w, h, f.density)?.let { drawGhostLine(c, it, Flat.Ink, f.density) }
         }
     }
     Column(GlanceModifier.fillMaxWidth()) {
@@ -611,9 +601,9 @@ private fun Chart(chart: MomentChart, height: Float, f: WidgetFrame) {
         )
         Spacer(GlanceModifier.height(MomentLayout.CHART_LABEL_GAP_DP.dp))
         Row(GlanceModifier.fillMaxWidth()) {
-            Text(chart.from, style = WidgetType.caption, maxLines = 1)
+            FontText(chart.from, WidgetText.CAPTION_SP, Flat.Muted, medium = true)
             Spacer(GlanceModifier.defaultWeight())
-            Text(chart.to, style = WidgetType.caption, maxLines = 1)
+            FontText(chart.to, WidgetText.CAPTION_SP, Flat.Muted, medium = true)
         }
     }
 }
@@ -642,7 +632,7 @@ private fun Since(line: MomentLayout.Line, f: WidgetFrame) {
             contentScale = ContentScale.FillBounds,
         )
         Spacer(GlanceModifier.width(MomentLayout.REC_DOT_GAP_DP.dp))
-        Text(line.text, style = WidgetType.secondary.copy(fontSize = line.sp.sp), maxLines = 1)
+        FontText(line.text, line.sp, Flat.Muted)
     }
 }
 
@@ -656,5 +646,5 @@ private fun OpenPill(f: WidgetFrame) {
             .background(ImageProvider(pillBitmap(w, MomentLayout.PLAY_DP, f.density)), ContentScale.FillBounds)
             .clickable(actionStartActivity(openLiveWorkout(context))),
         contentAlignment = Alignment.Center,
-    ) { Text(MomentLayout.OPEN, style = OpenStyle, maxLines = 1) }
+    ) { FontText(MomentLayout.OPEN, WidgetText.BODY_SP, Flat.Dark, medium = true) }
 }

@@ -151,7 +151,7 @@ class RecoveryEngine(private val dao: HealthDao) {
             date, profile, base.restingHr, base.maxHr, vo2?.value?.toFloat(), zone, now,
             DayReads(
                 reads.activity.within(day.from, day.to) { it.timestamp }, reads.heartRate.within(day.from, day.to) { it.timestamp },
-                reads.sessions.filter { it.end in day.from..day.to },
+                (reads.sessions + reads.ahead).filter { it.end >= day.from && it.start <= day.to },
                 reads.strapWorkouts.filter { it.end >= day.from && it.start <= day.to },
             ),
         )
@@ -203,13 +203,15 @@ class RecoveryEngine(private val dao: HealthDao) {
         val reads = gather(span)
         val base = basis(span, reads, profile)
 
-        val readiness = Recovery.readiness(base.tonight, base.nights, base.loads, base.causes, base.sleepNeed, weights)
+        val readiness = Recovery.readiness(
+            base.tonight, base.nights, loadsForReadiness(base.loadDays, span.midnight, zone), base.causes, base.sleepNeed, weights,
+        )
         // Each night's readiness as that morning had it: only the nights and loads before it, which [Span.from] reaches
         // back far enough for on the trend's first day too. Charge takes each sleep's HRV contributor from it.
         val byMorning = HashMap<Long, Recovery.Readiness>()
         base.tonight?.let { byMorning[it.day] = readiness }
         val readinessOf = { n: Recovery.Night ->
-            byMorning.getOrPut(n.day) { Recovery.readiness(n, base.nights, loadsBefore(base.loadDays, n.day), base.causes, base.sleepNeed, weights) }
+            byMorning.getOrPut(n.day) { Recovery.readiness(n, base.nights, loadsForReadiness(base.loadDays, n.day, zone), base.causes, base.sleepNeed, weights) }
         }
         val trend = (TREND_DAYS - 1 downTo 0).map { back ->
             val d = date.minusDays(back.toLong())
@@ -547,6 +549,9 @@ class RecoveryEngine(private val dao: HealthDao) {
         // Every workout, phone and strap, less a phone workout's pauses: the ranges load counts as workout minutes, so
         // arm-counted steps in a phone-recorded ride or circuit don't break its heart-rate run either.
         val inWorkout = Recovery.MinuteRanges(base.workoutRanges)
+        // Tonight's sleep ends tomorrow ([Reads.ahead]) but its minutes before midnight are this day's.
+        val ahead = reads.ahead.map { it.start..it.end }
+        val asleep = { t: Long -> base.asleep(t) || ahead.any { t in it } }
         val minuteSteps = reads.activity.within(weekFrom, to) { it.timestamp }.filter { it.steps in 0..Recovery.MAX_MINUTE_STEPS }
             .associate { it.timestamp / 60 * 60 to it.steps }
         val weekHr = base.hr.filter { it.first >= weekFrom }.toMap()
@@ -557,14 +562,14 @@ class RecoveryEngine(private val dao: HealthDao) {
             val dayHr = weekHr.filterKeys { it in w.from..w.to }
             // Arm movement at a desk counted as steps ([Recovery.falseStepMinutes]) counts for nothing, judged on the
             // day's own minutes, as [calories] judges it.
-            val falseSteps = Recovery.falseStepMinutes(daySteps, dayHr, base.restingHr, base.maxHr, base.asleep, inWorkout::invoke)
+            val falseSteps = Recovery.falseStepMinutes(daySteps, dayHr, base.restingHr, base.maxHr, asleep, inWorkout::invoke)
             if (back == 0) todayFalse = falseSteps
             // Minutes with any data; no row is missing, never zero.
             val times = (daySteps.keys + dayHr.keys).toSortedSet()
             times.map { t ->
                 Activity.Minute(
                     t, if (t in falseSteps) 0 else daySteps[t] ?: 0, dayHr[t]?.let { Recovery.hrr(it, base.restingHr, base.maxHr) },
-                    base.asleep(t), inWorkout(t),
+                    asleep(t), inWorkout(t),
                 )
             }
         }
@@ -635,13 +640,27 @@ class RecoveryEngine(private val dao: HealthDao) {
      * phone workout's minutes take its own kcal ([phoneWorkoutKcal]), so the day counts what the workout says; a strap
      * workout's are the strap's kcal pro-rated.
      */
+    /** Each morning's lowest sleeping HR over the [Recovery.RHR_DAYS] up to [date], as [basis] has its nights'. */
+    suspend fun nightlyRestingHr(date: LocalDate, zone: ZoneId): Map<Long, Float> {
+        val from = DayWindow.of(date.minusDays(Recovery.RHR_DAYS.toLong()), zone).from
+        val to = DayWindow.of(date, zone).to
+        val mains = mainsByMorning(sleepSource.sessionsOnce(from, to), zone)
+        if (mains.isEmpty()) return emptyMap()
+        val hr = minuteHeartRate(mains.values.minOf { it.start }, to)
+        return mains.mapNotNull { (morning, s) ->
+            night(morning, s, hr, emptyList(), emptyList(), emptyList(), emptyList(), null).restingHr?.let { morning to it }
+        }.toMap()
+    }
+
     suspend fun calories(
         date: LocalDate, profile: UserProfile, restingHr: Float, maxHr: Float, vo2max: Float?,
         zone: ZoneId = ZoneId.systemDefault(), now: Long = System.currentTimeMillis() / 1000,
     ): EnergyExpenditure.Day? {
         val day = DayWindow.of(date, zone)
         val reads = DayReads(
-            dao.activityOnce(day.from, day.to), dao.heartRateOnce(day.from, day.to), sleepSource.sessionsOnce(day.from, day.to),
+            dao.activityOnce(day.from, day.to), dao.heartRateOnce(day.from, day.to),
+            // Read past the day's end too: tonight's sleep can start before midnight.
+            sleepSource.sessionsOnce(day.from, day.to + SleepEdits.SLEEP_MAX_SECONDS).filter { it.start <= day.to },
             dao.workoutsOnce(day.from, day.to),
         )
         return calories(date, profile, restingHr, maxHr, vo2max, zone, now, reads)
@@ -958,6 +977,16 @@ class RecoveryEngine(private val dao: HealthDao) {
          * [morning], so a past day in the trend gets the "Previous day's load" it had then.
          */
         fun loadsBefore(loadDays: List<Pair<Long, Float>>, morning: Long): List<Float> = loadDays.filter { it.first < morning }.map { it.second }
+
+        /**
+         * [loadsBefore] [morning] for a Readiness, which scores the last of them as the previous day's load: empty when
+         * the day before has none (the strap was off), so an older day's load is never taken for it.
+         */
+        fun loadsForReadiness(loadDays: List<Pair<Long, Float>>, morning: Long, zone: ZoneId): List<Float> {
+            val dayBefore = Days.start(Days.date(morning, zone).minusDays(1), zone)
+            val last = loadDays.lastOrNull { it.first < morning }?.first
+            return if (last == dayBefore) loadsBefore(loadDays, morning) else emptyList()
+        }
 
         /** Days of the readiness trend, ending on the day shown. */
         const val TREND_DAYS = 7

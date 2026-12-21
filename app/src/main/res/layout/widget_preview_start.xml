@@ -54,7 +54,7 @@
         android:layout_height="wrap_content"
         android:text="Outdoor run"
         android:textSize="15sp"
-        android:textColor="#FFFFFFFF"
+        android:textColor="#FFF3F5F7"
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:includeFontPadding="true" />
@@ -63,7 +63,7 @@
         android:layout_height="wrap_content"
         android:text="Your usual"
         android:textSize="13sp"
-        android:textColor="#FFA7A7B0"
+        android:textColor="#FF919498"
         android:maxLines="1"
         android:includeFontPadding="true" />
 </LinearLayout>

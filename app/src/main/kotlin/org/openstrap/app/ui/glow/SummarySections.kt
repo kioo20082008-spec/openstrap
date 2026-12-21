@@ -579,7 +579,7 @@ private fun IndoorHeartCard(readings: List<Pair<Long, Int>>, target: Pair<String
                 Box(
                     Modifier.size(20.dp).background((if (reached) MetricColors.good else AppColors.ink).copy(alpha = 0.16f), CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(if (reached) AppIcons.Tick02 else AppIcons.Target, null, tint = if (reached) MetricColors.good else AppColors.ink, modifier = Modifier.size(12.dp)) }
+                ) { Icon(if (reached) AppIcons.Tick02 else AppIcons.Target, null, tint = if (reached) AppColors.readable(MetricColors.good) else AppColors.ink, modifier = Modifier.size(12.dp)) }
                 Text(text, color = AppColors.ink, style = GlowType.secondary, modifier = Modifier.padding(start = 8.dp))
             }
         }

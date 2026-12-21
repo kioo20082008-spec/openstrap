@@ -1,5 +1,6 @@
 package org.openstrap.app.ui.glow
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +97,7 @@ private fun VitalRow(v: Vital, onClick: () -> Unit) {
         Ltr { RangeBar(v, hue) }
         Spacer(Modifier.width(14.dp))
         Ltr {
-            Row(Modifier.width(72.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Start) {
+            Row(Modifier.widthIn(min = 72.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Start) {
                 Text(value ?: "–", color = AppColors.ink, style = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, textDirection = TextDirection.Ltr), maxLines = 1)
                 if (value != null && v.metric.unit.isNotEmpty()) {
                     Spacer(Modifier.width(4.dp))
@@ -113,6 +114,7 @@ private fun RangeBar(v: Vital, hue: Color) {
     val track = AppColors.ink.copy(alpha = 0.08f)
     val band = AppColors.ink.copy(alpha = 0.14f)
     val ring = AppColors.glass
+    val dot = AppColors.readable(hue)
     Canvas(Modifier.width(104.dp).height(16.dp)) {
         val n = v.normal
         val y = size.height / 2
@@ -125,6 +127,6 @@ private fun RangeBar(v: Vital, hue: Color) {
         drawLine(band, Offset(x(n.low), y), Offset(x(n.high), y), 8.dp.toPx(), StrokeCap.Round)
         val t = v.today ?: return@Canvas
         drawCircle(ring, 6.dp.toPx(), Offset(x(t), y))
-        drawCircle(hue, 4.dp.toPx(), Offset(x(t), y))
+        drawCircle(dot, 4.dp.toPx(), Offset(x(t), y))
     }
 }

@@ -8,6 +8,7 @@ import org.openstrap.app.data.db.HealthDao
 import org.openstrap.app.data.db.restingHrIn
 import org.openstrap.app.data.settings.UserProfile
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -34,11 +35,7 @@ class WorkoutEffectEngine(private val dao: HealthDao) {
 
         val loads = earlierLoads(w, zone)
         val load28 = loads.filter { it.first >= from - 28 * DAY }.sumOf { it.second.toDouble() }.toFloat()
-        val today = dayStart(from, zone)
-        val daily = (TREND_DAYS - 1 downTo 0).map { back ->
-            val d = today - back * DAY
-            loads.filter { dayStart(it.first, zone) == d }.sumOf { it.second.toDouble() }.toFloat()
-        }
+        val daily = dailyTotals(loads, date, TREND_DAYS, zone)
         val trend = Recovery.fitnessFatigue(daily).last()
 
         val points = route ?: if (w.keepRoute) dao.routeOnce(w.start).map { it.point } else null
@@ -160,7 +157,7 @@ class WorkoutEffectEngine(private val dao: HealthDao) {
      * int EPOC as it, native 04 §2.1) unless a phone workout covers the same time, so nothing counts twice.
      */
     private suspend fun earlierLoads(w: AppWorkout, zone: ZoneId): List<Pair<Long, Float>> {
-        val since = dayStart(w.from, zone) - (TREND_DAYS - 1) * DAY
+        val since = Days.start(Days.date(w.from, zone).minusDays(TREND_DAYS - 1L), zone)
         val phone = dao.appWorkoutsOnce(since, w.from).filter { it.start != w.start && it.end != null && it.from < w.from }
         val strap = dao.workoutsOnce(since, w.from).filter { s ->
             s.start < w.from && !Workouts.sameWorkout(s.start..s.end, Workouts.phoneRange(w, w.end!!)) &&
@@ -187,4 +184,13 @@ class WorkoutEffectEngine(private val dao: HealthDao) {
         const val DEFAULT_RESTING_HR = 60f
         const val TAG = "OpenStrap"
     }
+}
+
+/**
+ * [loads] (time, load) summed per local day for the [days] ending on [last], oldest first, rest days as 0. By calendar
+ * date: counting back 86,400 s from a midnight misses every day on the far side of a clock change.
+ */
+internal fun dailyTotals(loads: List<Pair<Long, Float>>, last: LocalDate, days: Int, zone: ZoneId): List<Float> {
+    val byDay = loads.groupBy { Days.date(it.first, zone) }
+    return (days - 1 downTo 0).map { back -> byDay[last.minusDays(back.toLong())].orEmpty().sumOf { it.second.toDouble() }.toFloat() }
 }

@@ -48,7 +48,7 @@ S     = 0.6                                          shrinkage, because the term
 | Steps | the strap's daily counter, else the sum of `activity_minute.steps` (calculations.md §10) | mean of valid days | Paluch 2022 median of the cohort medians: 7,803 (< 60 y), 5,649 (≥ 60 y), blended from 55 to 65 |
 | Sleep regularity | `SleepRegularity.sri()` over 8 grid days (7 day-pairs) | mean of valid weekly SRIs | Windred 2024 UK Biobank median, 81.0 |
 | Sleep duration | main sleeps (`sleep_session.nap = false`), asleep = deep + light + REM (`RecoveryEngine.asleepMinutes`) | mean minutes per night | about 6.8 h (means: Windred 6.77 h, Yuan 6.8 h; no median reported); 6.5 h and over scores 0 |
-| Strength training | `workout` rows with `sportType` 52 (Strength training) or 50 (Core training), `exerciseSeconds` | minutes per week | 0 min/week: 57.8 % of US adults do none (Bennie 2018) |
+| Strength training | `workout` and phone `app_workout` rows with `sportType` 52 (Strength training) or 50 (Core training), active time; a session recorded on both counts once | minutes per week | 0 min/week: 57.8 % of US adults do none (Bennie 2018) |
 | VO2max | the strap's exercise estimate: `workout.vo2max`, else `sport_effect.vo2max` | median, ≥ 3 workouts in 90 days | `Vo2max.Friend` P50 for age and sex (lab-tested, apparently healthy adults), joined linearly between decade midpoints as `fitnessAge` does |
 
 **Not used:** HRV (no mortality dose–response at this sampling), SpO₂, skin temperature, stress, PAI, the strap's sleep score, and the Jurca VO2max (§8).

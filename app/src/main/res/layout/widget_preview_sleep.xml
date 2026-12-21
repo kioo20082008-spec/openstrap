@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The sleep widget in the launcher's picker on Android 12 and later (widgets spec 6.4): the fill look as the picker's
-  preview image draws it (widget_preview_sleep, from the approved mockup), scaled into the cell. Android 15 and later
+  The sleep widget in the launcher's picker on Android 12 and later (widgets spec 6.4): the widget as the picker's
+  preview image draws it (widget_preview_sleep, in the app's dark theme), scaled into the cell. Android 15 and later
   show the generated preview from the real layout instead (WidgetUpdater.publishPreviews).
 -->
 <ImageView xmlns:android="http://schemas.android.com/apk/res/android"

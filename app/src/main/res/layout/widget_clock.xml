@@ -13,5 +13,5 @@
     android:includeFontPadding="false"
     android:maxLines="1"
     android:singleLine="true"
-    android:textColor="#FF8A93A0"
+    android:textColor="#FF919498"
     android:textSize="11sp" />

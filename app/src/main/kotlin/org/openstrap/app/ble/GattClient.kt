@@ -75,7 +75,7 @@ class GattClient(
         private set
 
     /**
-     * Why the link runs fast now (setup, sync, workout, firmware). A fast connection interval wakes the strap's radio
+     * Why the link runs fast now (setup, sync, firmware). A fast connection interval wakes the strap's radio
      * every 7.5-15 ms and drains it; low power (100-125 ms) is plenty for pushes and 1 Hz heart rate, and wakes it
      * about a third as often as balanced.
      */
@@ -83,15 +83,18 @@ class GattClient(
 
     /** Marks [reason] as needing the fast link, or done with it; the link is fast while any reason holds. */
     fun setFast(reason: String, on: Boolean) {
-        val change = synchronized(fastReasons) {
+        // The request goes out under the same lock: two callers on different threads could otherwise send their
+        // priorities in the wrong order and leave the link fast with no reason left.
+        synchronized(fastReasons) {
             val before = fastReasons.isNotEmpty()
             if (on) fastReasons.add(reason) else fastReasons.remove(reason)
-            (fastReasons.isNotEmpty()).takeIf { it != before }
-        } ?: return
-        val g = gatt ?: return
-        val priority = if (change) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER
-        val ok = runCatching { g.requestConnectionPriority(priority) }.getOrDefault(false)
-        log("link ${if (change) "fast" else "low power"} ($reason ${if (on) "on" else "off"})${if (ok) "" else " refused"}")
+            val fast = fastReasons.isNotEmpty()
+            if (fast == before) return
+            val g = gatt ?: return
+            val priority = if (fast) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER
+            val ok = runCatching { g.requestConnectionPriority(priority) }.getOrDefault(false)
+            log("link ${if (fast) "fast" else "low power"} ($reason ${if (on) "on" else "off"})${if (ok) "" else " refused"}")
+        }
     }
 
     private val callback = object : BluetoothGattCallback() {
@@ -310,7 +313,6 @@ class GattClient(
         private const val DROP_LOG_EVERY = 100
         const val FAST_SETUP = "setup"
         const val FAST_SYNC = "sync"
-        const val FAST_WORKOUT = "workout"
         const val FAST_FIRMWARE = "firmware"
     }
 }

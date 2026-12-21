@@ -406,7 +406,7 @@ private fun HeaderStat(label: String, s: BodySignal?, onClick: () -> Unit) {
         if (metric != null && normal != null) {
             Text(
                 stringResource(R.string.glow_recovery_your_normal, metric.format(normal.mean)), Modifier.padding(top = 2.dp),
-                color = AppColors.muted, style = GlowType.caption, maxLines = 1,
+                color = AppColors.muted, style = GlowType.caption, maxLines = 2,
             )
         }
     }

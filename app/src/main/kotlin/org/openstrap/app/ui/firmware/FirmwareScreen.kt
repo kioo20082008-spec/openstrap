@@ -186,7 +186,7 @@ private fun StepPanel(step: FirmwareStep, vm: FirmwareViewModel, onInstall: (Rea
             }
             FirmwareStep.Installed -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(AppIcons.CheckCircle, null, tint = MetricColors.good)
+                    Icon(AppIcons.CheckCircle, null, tint = AppColors.readable(MetricColors.good))
                     CardTitle(stringResource(R.string.you_firmware_installed))
                 }
                 Body(stringResource(R.string.you_firmware_installed_text))
@@ -194,7 +194,7 @@ private fun StepPanel(step: FirmwareStep, vm: FirmwareViewModel, onInstall: (Rea
             }
             is FirmwareStep.Failed -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(AppIcons.WarningCircle, null, tint = MetricColors.warn)
+                    Icon(AppIcons.WarningCircle, null, tint = AppColors.readable(MetricColors.warn))
                     CardTitle(stringResource(R.string.you_firmware_failed))
                 }
                 Body(step.message)
@@ -208,7 +208,7 @@ private fun StepPanel(step: FirmwareStep, vm: FirmwareViewModel, onInstall: (Rea
 private fun CheckResult(result: UpdateCheck, vm: FirmwareViewModel) {
     if (result.upToDate) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(AppIcons.CheckCircle, null, tint = MetricColors.good)
+            Icon(AppIcons.CheckCircle, null, tint = AppColors.readable(MetricColors.good))
             CardTitle(stringResource(R.string.you_firmware_up_to_date))
         }
         Body(stringResource(R.string.you_firmware_up_to_date_text))
@@ -388,7 +388,7 @@ private fun InfoLine(label: String, value: String) {
 @Composable
 private fun Warning(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(AppIcons.Warning, null, tint = MetricColors.warn, modifier = Modifier.size(20.dp))
+        Icon(AppIcons.Warning, null, tint = AppColors.readable(MetricColors.warn), modifier = Modifier.size(20.dp))
         Text(text, style = GlowType.secondary, color = AppColors.ink.copy(alpha = GlowType.SECONDARY_ALPHA), modifier = Modifier.weight(1f))
     }
 }

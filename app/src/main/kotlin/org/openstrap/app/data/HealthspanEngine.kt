@@ -30,10 +30,12 @@ class HealthspanEngine(private val dao: HealthDao) {
         val asOf = DayWindow.of(sunday, zone).from
         val from = DayWindow.of(sunday.minusDays(Healthspan.WINDOW_DAYS.toLong()), zone).from
         val days = DayKey.datesIn(from, asOf - 1, zone)
-        val key = Key(asOf, profile, dao.dataFingerprint(from, asOf - 1, days.start, days.endInclusive))
+        // The data fingerprint covers the strap's workouts; the phone's own are part of the key beside it.
+        val phone = dao.appWorkoutsOnce(from, asOf - 1).filter { it.end != null }
+        val key = Key(asOf, profile, dao.dataFingerprint(from, asOf - 1, days.start, days.endInclusive) + "|" + phone.hashCode())
         cached?.let { (k, v) -> if (k == key) return v }
         val age = profile.age(sunday)
-        val d = daily(sunday, from, asOf, zone)
+        val d = daily(sunday, from, asOf, zone, phone)
         val (result, withheld) = Healthspan.estimate(profile, age, d)
         val missing = listOfNotNull(
             Healthspan.ProfileGap.BirthYear.takeIf { profile.birthYear == null },
@@ -88,7 +90,9 @@ class HealthspanEngine(private val dao: HealthDao) {
     }
 
     /** Every input over [from, asOf), keyed as [Healthspan.Daily] wants. */
-    private suspend fun daily(sunday: LocalDate, from: Long, asOf: Long, zone: ZoneId): Healthspan.Daily {
+    private suspend fun daily(
+        sunday: LocalDate, from: Long, asOf: Long, zone: ZoneId, phone: List<org.openstrap.app.data.db.AppWorkout>,
+    ): Healthspan.Daily {
         val to = asOf - 1
         val worn = dao.wornMinutesOnce(from, to).toLongArray().also { it.sort() }
         fun wornAt(t: Long) = worn.binarySearch(t / 60) >= 0
@@ -149,8 +153,13 @@ class HealthspanEngine(private val dao: HealthDao) {
         // Workouts: strength minutes, and the strap's own VO2max (the workout's, else its sport effect's).
         val workouts = dao.workoutsOnce(from, to).filter { it.start in from until asOf }
         val effects = dao.sportEffectsOnce(from, to + 12 * 3600)
-        val strength = workouts.filter { it.sportType in Healthspan.STRENGTH_SPORTS }
+        // Phone workouts count too. As in the workout list, a strap record of the same session gives way to the phone's.
+        val now = System.currentTimeMillis() / 1000
+        val strapStrength = workouts.filter { it.sportType in Healthspan.STRENGTH_SPORTS && Workouts.phoneTwin(it, phone, now) == null }
             .associate { w -> w.start to ((w.exerciseSeconds ?: (w.end - w.start).toInt()) / 60f) }
+        val phoneStrength = phone.filter { it.sportType in Healthspan.STRENGTH_SPORTS && it.start in from until asOf }
+            .associate { w -> w.start to (WorkoutRecorder.activeSeconds(w, now) / 60f) }
+        val strength = strapStrength + phoneStrength
         val vo2 = workouts.mapNotNull { w ->
             val effect = Workouts.analyse(w, emptyList(), effects, 0, HeartZones.STANDARD).effect
             (w.vo2max?.toFloat() ?: effect?.vo2max)?.takeIf { it > 0f }?.let { w.start to it }

@@ -180,7 +180,7 @@ fun ZeppSignInDialog(
                         val thirdParty = s is SignInStep.ThirdParty
                         RingsPanel {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(AppIcons.WarningCircle, null, Modifier.size(20.dp), tint = MetricColors.warn)
+                                Icon(AppIcons.WarningCircle, null, Modifier.size(20.dp), tint = AppColors.readable(MetricColors.warn))
                                 Text(
                                     stringResource(if (thirdParty) R.string.you_zepp_use_email else R.string.you_zepp_no_devices),
                                     color = AppColors.ink, style = org.openstrap.app.ui.device.RingsType.cardTitle, maxLines = 2,

@@ -1,5 +1,8 @@
 package org.openstrap.app.ui.glow
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.Canvas
 import org.openstrap.app.ui.theme.AppColors
 import androidx.compose.foundation.background
@@ -115,8 +118,9 @@ private fun Dial(
     note: String? = null, modifier: Modifier = Modifier,
 ) {
     Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(size)) {
+        // Shrinks with its third on a narrow phone, staying round.
+        Box(Modifier.widthIn(max = size).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
                 val w = stroke.toPx()
                 val arc = Size(this.size.width - w, this.size.height - w)
                 val tl = Offset(w / 2, w / 2)

@@ -443,50 +443,37 @@ private fun reportedSizes(options: Bundle, context: Context): List<Pair<Float, F
 /* Type, title, number                                                                               */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** The v2 type roles in the system sans (spec 6.2): sizes and weights as the app's, colours as its alphas. */
-internal object WidgetType {
-    val title = TextStyle(color = ColorProvider(Color.White), fontSize = WidgetText.TITLE_SP.sp, fontWeight = FontWeight.Medium)
-    val hero = TextStyle(color = ColorProvider(Color.White), fontSize = WidgetText.HERO_SP.sp, fontFamily = FontFamily.SansSerif)
-    val body = TextStyle(color = ColorProvider(Color.White), fontSize = WidgetText.BODY_SP.sp)
-    val word = TextStyle(color = ColorProvider(RingWidget.Muted), fontSize = WidgetText.BODY_SP.sp)
-    val secondary = TextStyle(color = ColorProvider(RingWidget.Muted), fontSize = WidgetText.SECONDARY_SP.sp)
-    val secondaryShown = secondary.copy(color = ColorProvider(Color.White))
-    val caption = TextStyle(color = ColorProvider(RingWidget.Muted), fontSize = WidgetText.CAPTION_SP.sp, fontWeight = FontWeight.Medium)
-    val captionShown = caption.copy(color = ColorProvider(Color.White))
-}
-
 /**
- * The top row as [top] lays it out (spec 5): [title] in [titleStyle] at the row's size, then on the right the strap
+ * The top row as [top] lays it out (spec 5): [title] bold at the row's size, then on the right the strap
  * status button with its words when the strap needs something, else [note] when it fits. [above] is the room over the
  * row in the content, dp, so the card can put the button's tap target over it.
  */
 @Composable
-internal fun TopRowView(title: String, note: String?, top: TopRow, f: WidgetFrame, above: Float, titleStyle: TextStyle = WidgetType.title) {
+internal fun TopRowView(title: String, note: String?, top: TopRow, f: WidgetFrame, above: Float) {
     val line = top.status
     if (line != null) f.spot.put(above + (top.height - StatusButton.SIZE_DP) / 2, line)
     Row(GlanceModifier.fillMaxWidth().height(top.height.dp), verticalAlignment = Alignment.CenterVertically) {
         if (WidgetRtl) {
-            if (line != null) StatusButtonView(line, f) else if (note != null && top.note) FontText(note, WidgetText.SECONDARY_SP.toFloat(), RingWidget.Muted)
+            if (line != null) StatusButtonView(line, f) else if (note != null && top.note) FontText(note, WidgetText.SECONDARY_SP, RingWidget.Muted)
             Spacer(GlanceModifier.defaultWeight())
-            FontText(title, top.titleSp, Color.White, strong = true, maxWidthDp = f.contentWidth * 0.7f)
+            FontText(title, top.titleSp, Flat.Ink, strong = true, maxWidthDp = f.contentWidth * 0.7f)
             return@Row
         }
-        Text(title, style = titleStyle.copy(fontSize = top.titleSp.sp), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+        Box(GlanceModifier.defaultWeight()) {
+            FontText(title, top.titleSp, Flat.Ink, strong = true, maxWidthDp = f.contentWidth * 0.7f)
+        }
         if (line != null) {
             top.words?.let {
                 Spacer(GlanceModifier.width(StatusButton.TITLE_GAP_DP.dp))
-                Text(it, style = StatusWords, maxLines = 1)
+                FontText(it, StatusButton.WORDS_SP, MetricColors.warn)
                 Spacer(GlanceModifier.width(StatusButton.WORDS_GAP_DP.dp))
             }
             StatusButtonView(line, f)
         } else if (note != null && top.note) {
-            Text(note, style = WidgetType.secondary, maxLines = 1)
+            FontText(note, WidgetText.SECONDARY_SP, Flat.Muted)
         }
     }
 }
-
-/** The status words: Secondary in amber, the strap and sync colour (v2 spec: amber is for those only). */
-private val StatusWords = TextStyle(color = ColorProvider(MetricColors.warn), fontSize = StatusButton.WORDS_SP.sp)
 
 /**
  * The status button (spec 5): a [StatusButton.SIZE_DP] circle in the Control surface Start's tiles wear, the state's
@@ -499,16 +486,16 @@ internal fun StatusButtonView(line: StatusLine, f: WidgetFrame) {
     val size = GlanceModifier.size(StatusButton.SIZE_DP.dp)
     if (status == StrapStatus.Syncing) {
         Box(
-            size.background(ImageProvider(statusButtonBitmap(null, Color.White, f.density)), ContentScale.FillBounds)
+            size.background(ImageProvider(statusButtonBitmap(null, Flat.Ink, f.density)), ContentScale.FillBounds)
                 .semantics { contentDescription = line.full },
             contentAlignment = Alignment.Center,
-        ) { CircularProgressIndicator(GlanceModifier.size(StatusButton.ICON_DP.dp), color = ColorProvider(Color.White)) }
+        ) { CircularProgressIndicator(GlanceModifier.size(StatusButton.ICON_DP.dp), color = ColorProvider(Flat.Ink)) }
         return
     }
     val (icon, color) = when (status) {
         is StrapStatus.StaleSync -> AppIcons.Refresh04 to MetricColors.warn
         is StrapStatus.LowBattery -> AppIcons.BatteryLow to MetricColors.warn
-        else -> AppIcons.Watch to Color.White
+        else -> AppIcons.Watch to Flat.Ink
     }
     // The tap target over it reads the line out, so the circle doesn't as well.
     Image(
@@ -550,9 +537,9 @@ internal const val FIGURE_LINE_GAP_DP = 2f
 @Composable
 internal fun FigureCell(label: String, value: String, modifier: GlanceModifier = GlanceModifier) {
     Column(modifier) {
-        Text(label, style = WidgetType.caption, maxLines = 1)
+        FontText(label, WidgetText.CAPTION_SP, Flat.Muted, medium = true)
         Spacer(GlanceModifier.height(FIGURE_LINE_GAP_DP.dp))
-        Text(value, style = WidgetType.body, maxLines = 1)
+        FontText(value, WidgetText.BODY_SP, Flat.Ink)
     }
 }
 
@@ -564,7 +551,7 @@ internal fun FigureCell(label: String, value: String, modifier: GlanceModifier =
 internal fun WaitingContent(title: String, line: String?, f: WidgetFrame) {
     TopRowView(title, null, TopRow.of(title, null, f.status, f.contentWidth, f.fontScale, withWords = f.bucket != WidgetSizes.Small), f, above = 0f)
     Spacer(GlanceModifier.height(6.dp))
-    line?.let { Text(it, style = WidgetType.secondary, maxLines = 4) }
+    line?.let { FlatLines(linesLayout(LocalContext.current, it, WidgetText.SECONDARY_SP, Flat.Muted, false, f.contentWidth, 4)) }
 }
 
 /** [text] in white dots [dot] dp across, read out as [description]: the widget's one dotted number (spec 3). */
@@ -600,7 +587,7 @@ internal fun WeekChart(bars: ImageProvider, description: String, letters: List<P
             (if (WidgetRtl) letters.reversed() else letters).forEachIndexed { i, (letter, lit) ->
                 val gap = if (i < letters.lastIndex) WeekBarsLook.GAP_DP else 0f
                 Box(GlanceModifier.width((column + gap).dp).padding(end = gap.dp), contentAlignment = Alignment.Center) {
-                    Text(letter, style = (if (lit) WidgetType.captionShown else WidgetType.caption).copy(textAlign = TextAlign.Center), maxLines = 1)
+                    FontText(letter, WidgetText.CAPTION_SP, if (lit) Flat.Ink else Flat.Muted, medium = true, maxWidthDp = column)
                 }
             }
         }
@@ -634,39 +621,46 @@ internal object WidgetHost {
 }
 
 /**
- * The app's fonts for widgets, which Glance can't use as text: Alexandria, extra bold for numbers (the rings theme),
- * and Inter, which the fill look's light numbers are drawn in ([FillNumeral]).
+ * The app's fonts for widgets, which Glance can't use as text, picked as the app picks them: Alexandria while the app
+ * is in Arabic, Inter (a variable font) otherwise.
  */
 internal object WidgetFonts {
-    @Volatile private var number: android.graphics.Typeface? = null
-    @Volatile private var bold: android.graphics.Typeface? = null
-    @Volatile private var medium: android.graphics.Typeface? = null
-    @Volatile private var regular: android.graphics.Typeface? = null
-    @Volatile private var inter: android.graphics.Typeface? = null
+    private val cache = java.util.concurrent.ConcurrentHashMap<Int, android.graphics.Typeface>()
+
+    private fun res(c: Context, id: Int): android.graphics.Typeface = cache.getOrPut(id) {
+        androidx.core.content.res.ResourcesCompat.getFont(c, id) ?: android.graphics.Typeface.DEFAULT
+    }
+
+    /** Inter at [weight], kept under the weight (resource ids are far above it). */
+    private fun interAt(c: Context, weight: Int): android.graphics.Typeface = cache.getOrPut(weight) {
+        runCatching {
+            val font = android.graphics.fonts.Font.Builder(c.resources, R.font.inter)
+                .setFontVariationSettings("'wght' " + weight)
+                .build()
+            android.graphics.Typeface.CustomFallbackBuilder(android.graphics.fonts.FontFamily.Builder(font).build())
+                .setStyle(android.graphics.fonts.FontStyle(weight, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT))
+                .build()
+        }.getOrDefault(android.graphics.Typeface.DEFAULT)
+    }
 
     /** Inter, a variable font: the paint picks its weight ([android.graphics.Paint.setFontVariationSettings]). */
-    fun inter(c: Context): android.graphics.Typeface = inter ?: (
-        androidx.core.content.res.ResourcesCompat.getFont(c, R.font.inter) ?: android.graphics.Typeface.DEFAULT
-        ).also { inter = it }
+    fun inter(c: Context): android.graphics.Typeface = res(c, R.font.inter)
 
-    /** Alexandria Medium, the fill look's line under the title. */
-    fun medium(c: Context): android.graphics.Typeface = medium ?: (
-        androidx.core.content.res.ResourcesCompat.getFont(c, R.font.alexandria_medium) ?: android.graphics.Typeface.DEFAULT
-        ).also { medium = it }
+    fun medium(c: Context): android.graphics.Typeface = if (WidgetArabic) res(c, R.font.alexandria_medium) else interAt(c, 500)
 
-    fun number(c: Context): android.graphics.Typeface = number ?: (
-        androidx.core.content.res.ResourcesCompat.getFont(c, R.font.alexandria_extrabold) ?: android.graphics.Typeface.DEFAULT_BOLD
-        ).also { number = it }
+    /** The extra bold figure face. */
+    fun number(c: Context): android.graphics.Typeface = if (WidgetArabic) res(c, R.font.alexandria_extrabold) else interAt(c, 800)
 
-    fun text(c: Context, strong: Boolean): android.graphics.Typeface =
-        if (strong) bold ?: (androidx.core.content.res.ResourcesCompat.getFont(c, R.font.alexandria_bold) ?: android.graphics.Typeface.DEFAULT_BOLD).also { bold = it }
-        else regular ?: (androidx.core.content.res.ResourcesCompat.getFont(c, R.font.alexandria_regular) ?: android.graphics.Typeface.DEFAULT).also { regular = it }
+    fun text(c: Context, strong: Boolean): android.graphics.Typeface = when {
+        WidgetArabic -> res(c, if (strong) R.font.alexandria_bold else R.font.alexandria_regular)
+        else -> interAt(c, if (strong) 700 else 400)
+    }
 }
 
-/** [text] in extra bold Alexandria, as tall as a [w] by [h] px box and no wider, against its start (the right in Arabic). */
+/** [text] in the extra bold figure face, as tall as a [w] by [h] px box and no wider, against its start (the right in Arabic). */
 private fun renderNumber(context: Context, text: String, w: Float, h: Float): Bitmap {
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = WidgetFonts.number(context); color = android.graphics.Color.WHITE
+        typeface = WidgetFonts.number(context); color = Flat.Ink.toArgb()
         textSize = h / 0.73f
     }
     val width = paint.measureText(text)
@@ -676,7 +670,7 @@ private fun renderNumber(context: Context, text: String, w: Float, h: Float): Bi
 }
 
 /**
- * [text] drawn in the app's Alexandria at [sp], as an image: Glance offers only the system's fonts for its own text.
+ * [text] drawn in the app's face at [sp], as an image: Glance offers only the system's fonts for its own text.
  * Bold when [strong], else Medium when [medium], else Regular.
  */
 @Composable

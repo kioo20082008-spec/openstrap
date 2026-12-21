@@ -442,6 +442,9 @@ internal fun StrapHero(
                     if (drain == null) stringResource(R.string.you_strap_stat_use_none)
                     else stringResource(R.string.you_strap_stat_use_value, drain.perDay),
                 )
+                if (drain?.early == true) {
+                    Text(stringResource(R.string.you_strap_stat_use_early), color = AppColors.muted, style = GlowType.caption)
+                }
             }
         }
         if (sync is SyncState.Running) {

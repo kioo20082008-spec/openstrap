@@ -162,7 +162,7 @@ Code: `LoadModel.kt` (`daytimeRestingHr`) and `MaxHrModel.kt` (`maxHeartRate`).
 
 Heart-rate reserve is defined against resting HR while **awake**. Using the much lower sleeping minimum would make every waking minute look harder than it was. In order of preference:
 
-1. The median of the strap's daily resting HR over the last 14 days.
+1. The median of the strap's daily resting HR over the last 14 days. (The stored calories and false steps use the same order.)
 2. Otherwise, the median of the nightly resting HR over those 14 days, plus a typical day–night gap. The gap is the median of (daily − nightly) on recent days that have both, else 3 bpm.
 3. Otherwise, 60 bpm.
 
@@ -213,10 +213,10 @@ Each contributor scores 0–100. Weights are a design choice, and the evidence r
 | **HRV balance** | 30 % | 0.4 × z(tonight) + 0.6 × z(7-night average), on the log scale, through the dead zone, then z → score. The 7-night average needs ≥ 3 valid nights in the past 7 days (tonight included); below 5 it's marked "thin". Without it, tonight alone. The detail shows the % difference from usual. |
 | **Resting heart rate** | 22 % | Tonight's lowest 30-minute average vs baseline, flipped so lower is better, through the dead zone, then z → score. |
 | **Last night's sleep** | 16 % | OpenStrap's sleep score (section 9). The strap's is never used. |
-| **Sleep balance** | 12 % | 100 − 25 points per hour of sleep debt (section 9), floored at 0. So 1 h of debt → 75 and 2 h → 50. |
+| **Sleep balance** | 12 % | 100 − 25 points per hour of average recent shortfall (the sleep debt of section 9 divided by the sum of its nights' decay weights), floored at 0. So a steady 1 h short → 75 and 2 h → 50. |
 | **Body temperature** | 6 % | Distance from your usual nightly skin temperature, in **either** direction, through the dead zone, then z → score. |
 | **Breathing rate** | 4 % | Like temperature: a change either way counts. |
-| **Previous day's load** | 4 % | Yesterday's training load ÷ your usual (fitness, section 8, up to the day before). A ratio up to 1.5 → 100, then −25 points per extra 1.0, never below 30. Needs 7 days of load. |
+| **Previous day's load** | 4 % | Yesterday's training load ÷ your usual (fitness, section 8, up to the day before). A ratio up to 1.5 → 100, then −25 points per extra 1.0, never below 30. Needs 7 days of load, and left out when yesterday has none (strap off). |
 | **Blood oxygen** | 3 % | Only a **drop** counts: 100 − 25 points per % below your usual, after a 1 % free band. So −2 % → 75 and −3 % → 50. Higher than usual is no better. |
 | **Recovery index** | 3 % | When the night's lowest HR came. In the first half of the night → 100. Later, it loses 1.2 points per % of the night after halfway, never below 40. |
 

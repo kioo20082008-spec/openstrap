@@ -18,10 +18,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.util.Locale
+import kotlin.math.roundToInt
 import org.openstrap.app.R
 import org.openstrap.app.data.settings.BatteryLog
 import org.openstrap.app.data.settings.LastCharge
@@ -40,19 +41,20 @@ private val BatteryLine = Color(0xFF6EE0C0)
  */
 @Composable
 internal fun BatteryChartCard(log: String?, charge: LastCharge?, now: Long, modifier: Modifier = Modifier) {
-    val logged = BatteryLog.parse(log).filter { it.first <= now }
-    val start = charge?.percent?.let { charge.atSeconds to it }?.takeIf { s -> logged.none { it.first <= s.first } }
-    val points = listOfNotNull(start) + logged
+    val points = BatteryLog.points(log, now, charge)
     val drain = BatteryLog.drain(log, now, charge)
     val last = points.lastOrNull()
-    val empty = if (drain != null && drain.perDay > 0 && last != null) last.first + (last.second * 86_400L / drain.perDay) else null
+    val empty = drain?.emptyAt?.takeIf { it > now }
     Column(modifier.fillMaxWidth().padding(top = 10.dp).ringCard().padding(horizontal = 18.dp, vertical = 16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.you_strap_chart_title), Modifier.weight(1f),
                 color = AppColors.ink, style = GlowType.body.copy(fontWeight = FontWeight.Bold),
             )
-            if (drain != null) Text(stringResource(R.string.you_strap_stat_use_value, drain.perDay), color = AppColors.muted, style = GlowType.caption)
+            if (drain != null) Column(horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.you_strap_stat_use_value, drain.perDay), color = AppColors.muted, style = GlowType.caption)
+                if (drain.early) Text(stringResource(R.string.you_strap_stat_use_early), color = AppColors.muted, style = GlowType.caption)
+            }
         }
         Spacer(Modifier.height(12.dp))
         if (points.size < 2 || last == null) {
@@ -86,8 +88,10 @@ internal fun BatteryChartCard(log: String?, charge: LastCharge?, now: Long, modi
                 drawPath(path, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 if (empty != null) {
                     val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                    // Straight to empty at [empty]; cut where the chart ends.
+                    val startT = maxOf(now, last.first)
                     val endT = minOf(empty, to)
-                    val endP = (last.second - ((endT - maxOf(now, last.first)).coerceAtLeast(0) * (drain?.perDay ?: 0) / 86_400L).toInt()).coerceAtLeast(0)
+                    val endP = (last.second * (empty - endT) / (empty - startT).coerceAtLeast(1)).toInt()
                     drawLine(muted, Offset(endX, y(last.second)), Offset(x(endT), y(endP)), 1.5.dp.toPx(), pathEffect = dash)
                 }
                 val dot = Offset(endX, y(last.second))
@@ -98,9 +102,10 @@ internal fun BatteryChartCard(log: String?, charge: LastCharge?, now: Long, modi
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(stringResource(R.string.you_strap_chart_from), Modifier.weight(1f), color = muted, style = GlowType.caption)
             if (empty != null) {
-                val days = (empty - now).coerceAtLeast(0) / 86_400.0
+                val days = (empty - now) / 86_400.0
                 Text(
-                    stringResource(R.string.you_strap_chart_empty, String.format(Locale.ROOT, "%.1f", days)),
+                    if (days < 1) stringResource(R.string.you_strap_chart_under_a_day)
+                    else days.roundToInt().let { pluralStringResource(R.plurals.you_strap_chart_days_left, it, it) },
                     color = muted, style = GlowType.caption,
                 )
             }

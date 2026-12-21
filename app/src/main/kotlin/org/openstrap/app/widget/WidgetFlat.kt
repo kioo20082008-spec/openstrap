@@ -1,5 +1,11 @@
 package org.openstrap.app.widget
 
+import androidx.compose.ui.graphics.compositeOver
+import org.openstrap.app.ui.glow.w1StageColor
+import org.openstrap.app.ui.glow.RingColors
+import org.openstrap.app.data.settings.AppTheme
+import org.openstrap.app.ui.theme.MetricColors
+import org.openstrap.app.ui.theme.AppColors
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.DashPathEffect
@@ -16,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -34,8 +39,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import org.openstrap.app.data.db.SleepStage
 import org.openstrap.app.presentation.StageSpan
@@ -51,43 +54,45 @@ import kotlin.math.ceil
  * always had under a hairline. Charts read left to right whatever the language, as the app's do.
  */
 
-/** The flat look's colours. Widgets stay dark whatever the app's theme, as the mockups draw them. */
+/**
+ * The flat look's colours: the app's default theme ([AppColors.of] Navy) and the Today dials' metric hues
+ * ([RingColors]). Widgets stay dark whatever theme the app wears.
+ */
 internal object Flat {
-    val Card = Color(0xFF15191F)
-    val Tile = Color(0xFF1B2027)
-    val Track = Color(0xFF232931)
-    val Empty = Color(0xFF2A313B)
-    val Missing = Color(0xFF3A424E)
-    val Hairline = Color(0xFF1E242C)
-    val Label = Color(0xFFC9CED6)
-    val Muted = Color(0xFF8A93A0)
-    val Ink = Color(0xFFF3F5F7)
-    val Dark = Color(0xFF0B0D10)
+    private val App = AppColors.of(AppTheme.Navy)
+
+    /** The app's ink at [alpha] as it lies on the card. */
+    private fun onCard(alpha: Float): Color = App.ink.copy(alpha = alpha).compositeOver(App.glass)
+
+    val Card = App.glass
+    val Tile = App.control
+    /** The dials' track: ink at 15%. */
+    val Track = onCard(0.15f)
+    val Empty = App.raised
+    val Missing = onCard(0.22f)
+    val Hairline = App.hairline
+    val Label = onCard(0.85f)
+    val Muted = onCard(App.mutedAlpha)
+    val Ink = App.ink
+    val Dark = App.page
 
     /** The metric hues. */
-    val Recovery = Color(0xFFC6F432)
-    val Sleep = Color(0xFF8C7BFF)
-    val SleepPill = Color(0xFFB5A9FF)
-    val Energy = Color(0xFFFF6B5B)
-    val EnergyWord = Color(0xFFFF8A7A)
-    val Steps = Color(0xFF4FC3F7)
-    val Heart = Color(0xFFFF5A6E)
+    val Recovery = RingColors.Recovery
+    val Sleep = RingColors.Sleep
+    val SleepPill = MetricColors.sleepLight
+    val Energy = RingColors.Energy
+    val Steps = RingColors.Steps
+    val Heart = MetricColors.heart
 
-    /** Recovery's zones: green from [GOOD_FROM], amber from [FAIR_FROM], red below. */
+    /** Recovery's zones, as the Recovery tab's: green from [GOOD_FROM], amber from [FAIR_FROM], red below. */
     val Good = Color(0xFF3DDC84)
     val Fair = Color(0xFFFFC24A)
     val Low = Color(0xFFFF5A6E)
     const val GOOD_FROM = 67
     const val FAIR_FROM = 34
 
-    /** The sleep stages: awake, REM, light, deep. */
-    val Awake = Color(0xFFFFC24A)
-    val Rem = Color(0xFFC7BCFF)
-    val Light = Color(0xFF8C7BFF)
-    val Deep = Color(0xFF4A3AD1)
-
     /** The card: its corner at most, its padding at the sides and at the top and bottom, dp. */
-    const val CORNER_DP = 26f
+    const val CORNER_DP = 22f
     const val SIDE_DP = 15f
     const val TOP_DP = 14f
     const val BOTTOM_DP = 14f
@@ -126,13 +131,8 @@ internal object Flat {
         else -> Low
     }
 
-    /** A sleep stage's colour ([SleepStage]'s values). */
-    fun stage(stage: Int): Color = when (stage) {
-        SleepStage.AWAKE -> Awake
-        SleepStage.REM -> Rem
-        SleepStage.DEEP -> Deep
-        else -> Light
-    }
+    /** A sleep stage's colour ([SleepStage]'s values), as the Sleep tab's. */
+    fun stage(stage: Int): Color = w1StageColor(stage)
 
     /** A stage's lane on the hypnogram, awake at the top, deep at the bottom. */
     fun lane(stage: Int): Int = when (stage) {
@@ -178,13 +178,13 @@ internal fun fontWidth(context: Context, text: String, sp: Float, strong: Boolea
 /* The number                                                                                        */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** The flat look's number: Inter Bold, Western digits, left to right whatever the layout, its unit small and muted. */
+/** The flat look's number: the app's figure face, extra bold (Alexandria in Arabic, Inter otherwise), Western digits, left to right whatever the layout, its unit small and muted. */
 internal object FlatNumeral {
     private const val REFERENCE = 100f
-    private const val WEIGHT = 700
-    private const val UNIT_WEIGHT = 500
+    private const val WEIGHT = 800
+    private const val UNIT_WEIGHT = 700
     private const val TRACKING = -0.03f
-    private const val UNIT_SHARE = 0.35f
+    private const val UNIT_SHARE = 0.4f
     private const val UNIT_GAP = 0.04f
     private const val CAP = 0.7275f
     private const val OVERSHOOT = 0.03f
@@ -194,8 +194,12 @@ internal object FlatNumeral {
 
     private fun paint(context: Context, size: Float, weight: Int, ink: Color): TextPaint =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = WidgetFonts.inter(context)
-            setFontVariationSettings("'wght' " + weight)
+            if (WidgetArabic) {
+                typeface = if (weight >= WEIGHT) WidgetFonts.number(context) else WidgetFonts.text(context, true)
+            } else {
+                typeface = WidgetFonts.inter(context)
+                setFontVariationSettings("'wght' " + weight)
+            }
             textSize = size
             color = ink.toArgb()
         }
@@ -214,22 +218,11 @@ internal object FlatNumeral {
         return Fit(size, ceil((n + u) * size / REFERENCE + 2f), height(size, number), descent(size, number))
     }
 
-    /**
-     * The number at [fit], drawn at [density] px a dp: the digits in ink, the unit after them muted. With [fill] the
-     * digits run from white at the top to [fill] at the foot.
-     */
-    fun bitmap(context: Context, number: String, unit: String?, fit: Fit, density: Float, fill: Color? = null): Bitmap {
+    /** The number at [fit], drawn at [density] px a dp: the digits in ink, the unit after them muted. */
+    fun bitmap(context: Context, number: String, unit: String?, fit: Fit, density: Float): Bitmap {
         val size = fit.size * density
         val baseline = (fit.height - fit.descent) * density
         val n = paint(context, size, WEIGHT, Flat.Ink).apply { letterSpacing = TRACKING }
-        if (fill != null) {
-            n.color = android.graphics.Color.WHITE
-            n.shader = android.graphics.LinearGradient(
-                0f, baseline - size * CAP, 0f, baseline,
-                intArrayOf(android.graphics.Color.WHITE, android.graphics.Color.WHITE, fill.toArgb()), floatArrayOf(0f, 0.3f, 1f),
-                android.graphics.Shader.TileMode.CLAMP,
-            )
-        }
         return renderToBitmap(fit.width * density, fit.height * density) { c ->
             c.drawText(number, density, baseline, n)
             unit?.let {
@@ -240,12 +233,12 @@ internal object FlatNumeral {
     }
 }
 
-/** The number at [fit], read out as [description], its digits shaded down to [fill] when given. */
+/** The number at [fit], read out as [description]. */
 @Composable
-internal fun FlatNumber(number: String, unit: String?, fit: FlatNumeral.Fit, density: Float, description: String?, fill: Color? = null) {
+internal fun FlatNumber(number: String, unit: String?, fit: FlatNumeral.Fit, density: Float, description: String?) {
     val context = LocalContext.current
     Image(
-        ImageProvider(FlatNumeral.bitmap(context, number, unit, fit, density, fill)),
+        ImageProvider(FlatNumeral.bitmap(context, number, unit, fit, density)),
         contentDescription = description,
         modifier = GlanceModifier.size(fit.width.dp, fit.height.dp),
         contentScale = ContentScale.FillBounds,
@@ -389,7 +382,7 @@ internal fun FlatNote(text: String, f: WidgetFrame) = FontText(text, Flat.LINE_S
 internal fun FlatWaiting(label: String, hue: Color, line: String?, f: WidgetFrame) {
     FlatTopRow(label, hue, flatTop(label, null, f), f)
     Spacer(GlanceModifier.height(Flat.TOP_GAP_DP.dp))
-    line?.let { Text(it, style = TextStyle(color = ColorProvider(Flat.Muted), fontSize = 12.sp), maxLines = 4) }
+    line?.let { FlatLines(linesLayout(LocalContext.current, it, 12f, Flat.Muted, false, f.flatWidth, 4)) }
 }
 
 /** A Large's hairline across the content. */
@@ -828,8 +821,7 @@ internal fun weekStepsBars(context: Context, w: Float, h: Float, density: Float,
 /** The sleep score's pill: [text] in the pale violet on Sleep's hue at 15%, [hDp] high, fully round. */
 internal fun scorePill(context: Context, text: String, hDp: Float, density: Float): Pair<Bitmap, Float> {
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = WidgetFonts.inter(context)
-        setFontVariationSettings("'wght' " + 600)
+        typeface = WidgetFonts.text(context, true)
         textSize = 11f * density * context.resources.configuration.fontScale
         color = Flat.SleepPill.toArgb()
     }

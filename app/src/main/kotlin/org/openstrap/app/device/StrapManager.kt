@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.ble.GattClient
@@ -574,7 +575,8 @@ class StrapManager(
         var notifying: Boolean? = null
         var lastQuery = 0L
         while (isActive && connections.session === s) {
-            val want = stepsWanted || live.isRunning
+            val visible = stepsWanted.value
+            val want = visible || live.isRunning
             if (want != notifying && !firmwareUpdating.value) {
                 val sent = catching { s.send(Endpoints.REALTIME_ACTIVITY, if (want) RealtimeSteps.NOTIFY_ON else RealtimeSteps.NOTIFY_OFF) }
                 sent.onFailure { log("steps notify failed: $it") }
@@ -586,7 +588,9 @@ class StrapManager(
                 catching { s.send(Endpoints.REALTIME_ACTIVITY, RealtimeSteps.QUERY) }.onFailure { log("steps query failed: $it") }
                 lastQuery = now
             }
-            delay(15_000)
+            // Woken at once when the app comes or goes: a plain delay doesn't move while the phone sleeps, which left
+            // the strap pushing steps long after the screen went off.
+            withTimeoutOrNull(STEPS_TICK_MS) { stepsWanted.first { it != visible } }
         }
     }
 
@@ -655,10 +659,10 @@ class StrapManager(
     override fun setLiveHeartRate(enabled: Boolean) = live.setEnabled(enabled)
 
     /** The app is on screen: steps come live ([watchSteps]). */
-    @Volatile private var stepsWanted = false
+    private val stepsWanted = MutableStateFlow(false)
 
     override fun setAppVisible(visible: Boolean) {
-        stepsWanted = visible
+        stepsWanted.value = visible
         live.setAppVisible(visible)
         syncs.setAppVisible(visible)
     }
@@ -744,5 +748,7 @@ class StrapManager(
         const val WEAR_POLL_MS = 5 * 60_000L
         /** How often the step total is asked for while nobody is looking. */
         const val BACKGROUND_STEPS_MS = 15 * 60_000L
+        /** How often the steps loop looks for a workout or live heart rate starting or stopping. */
+        const val STEPS_TICK_MS = 15_000L
     }
 }

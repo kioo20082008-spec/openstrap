@@ -88,7 +88,7 @@ class DailyCaloriesHistory(private val dao: HealthDao) {
 
     /**
      * [d]'s calories, the one rule its row and its page both follow: its own minutes ([RecoveryEngine.calories]) on the
-     * strap's daytime resting HR of the [Recovery.RHR_DAYS] up to it, [maxHr] as of today
+     * daytime resting HR of the [Recovery.RHR_DAYS] up to it (the strap's, else from the nights), [maxHr] as of today
      * ([RecoveryEngine.maxHeartRate]) and [vo2max] as of its week ([RecoveryEngine.vo2max]). Max HR is today's for
      * every day, so a sync that rewrites a week of rows reads 90 days of heart rate once, not once a day.
      */
@@ -97,10 +97,12 @@ class DailyCaloriesHistory(private val dao: HealthDao) {
         zone: ZoneId = ZoneId.systemDefault(), now: Long = Instant.now().epochSecond,
     ): EnergyExpenditure.Day? {
         val from = DayWindow.of(d, zone).from
-        val restingHr = Recovery.daytimeRestingHr(
-            dao.restingHrIn(from - Recovery.RHR_DAYS * 86_400L, from, zone).associate { Days.start(it.day, zone) to it.bpm.toFloat() },
-            emptyMap(), from,
-        ) ?: DEFAULT_RESTING_HR
+        val daily = dao.restingHrIn(from - Recovery.RHR_DAYS * 86_400L, from, zone).associate { Days.start(it.day, zone) to it.bpm.toFloat() }
+        // Without the strap's daily figure, the nights' as Recovery has it: the day's page takes its false steps with
+        // that one, and the stored row must not take a different set off the history.
+        val restingHr = Recovery.daytimeRestingHr(daily, emptyMap(), from)
+            ?: Recovery.daytimeRestingHr(emptyMap(), engine.nightlyRestingHr(d, zone), from)
+            ?: DEFAULT_RESTING_HR
         return engine.calories(d, profile, restingHr, maxHr, vo2max, zone, now)
     }
 

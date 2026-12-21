@@ -137,7 +137,7 @@ internal fun ContributorRow(
 @Composable
 internal fun CaveatLine(text: String, color: Color, modifier: Modifier = Modifier) {
     Row(modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(6.dp).background(color, CircleShape))
+        Box(Modifier.size(6.dp).background(AppColors.readable(color), CircleShape))
         Spacer(Modifier.width(8.dp))
         Text(text, color = AppColors.ink.copy(alpha = 0.8f), style = GlowType.secondary)
     }

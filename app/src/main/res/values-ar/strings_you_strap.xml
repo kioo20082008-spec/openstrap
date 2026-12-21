@@ -97,9 +97,18 @@
     <string name="you_strap_stat_charge_none">يظهر بعد أول شحن</string>
     <string name="you_strap_stat_use">الاستهلاك</string>
     <string name="you_strap_stat_use_value">قرابة ⁨%1$d⁩%% يومياً</string>
-    <string name="you_strap_stat_use_none">يظهر بعد كم ساعة</string>
+    <string name="you_strap_stat_use_none">جارٍ القياس</string>
+    <string name="you_strap_stat_use_early">تقدير أولي</string>
     <string name="you_strap_chart_title">البطارية من آخر شحن</string>
     <string name="you_strap_chart_waiting">الرسم يظهر بعد كم ساعة من القراءات</string>
     <string name="you_strap_chart_from">من الشحن</string>
-    <string name="you_strap_chart_empty">تخلص بعد قرابة ⁨%1$s⁩ يوم</string>
+    <plurals name="you_strap_chart_days_left">
+        <item quantity="zero">باقي أقل من يوم</item>
+        <item quantity="one">باقي قرابة يوم واحد</item>
+        <item quantity="two">باقي قرابة يومين</item>
+        <item quantity="few">باقي قرابة ⁨%1$d⁩ أيام</item>
+        <item quantity="many">باقي قرابة ⁨%1$d⁩ يوماً</item>
+        <item quantity="other">باقي قرابة ⁨%1$d⁩ يوم</item>
+    </plurals>
+    <string name="you_strap_chart_under_a_day">باقي أقل من يوم</string>
 </resources>

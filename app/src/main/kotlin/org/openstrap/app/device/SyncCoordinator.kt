@@ -146,6 +146,8 @@ internal class SyncCoordinator(
                         catching { settings.setLastSyncDone(d.atEpochSeconds) }.onFailure { log("sync time not kept: $it") }
                     }
                 }
+                // What follows is work on the phone: the strap's link needn't stay fast through it.
+                client.setFast(GattClient.FAST_SYNC, false)
                 afterSync()
                 // Everything a widget shows may have moved (widgets spec 7): they watch for this.
                 syncEnded.tryEmit(Unit)
@@ -236,7 +238,7 @@ internal class SyncCoordinator(
         const val MIN_SYNC_GAP_SECONDS = 15 * 60L
         /** Background syncs hourly, as Zepp does: each one runs the link fast and moves data, which costs the strap. */
         const val AUTO_SYNC_SECONDS = 60 * 60L
-        const val FOREGROUND_GAP_SECONDS = 3 * 60L
+        const val FOREGROUND_GAP_SECONDS = 5 * 60L
         const val FOREGROUND_CHECK_SECONDS = 60L
         const val AWAIT_IDLE_MS = 30_000L
         const val MILLIS_PER_SECOND = 1_000L

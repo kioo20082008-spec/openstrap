@@ -38,9 +38,6 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.height
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
 import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.flow.first
 import org.openstrap.app.MainActivity
@@ -124,12 +121,6 @@ internal fun openLiveWorkout(context: Context): Intent =
 /** Heart ink, as Ready's hero: the light toward Start. */
 private val Ink = MetricColors.heart
 
-/** The name in the usual row: Body 500. */
-private val NameStyle = WidgetType.body.copy(fontWeight = FontWeight.Medium)
-
-/** Open's word, black on its white pill. */
-private val OpenStyle = WidgetType.body.copy(color = ColorProvider(Color.Black), fontWeight = FontWeight.Medium)
-
 /** Back to the card's 20 dp side padding, for every row but the tile captions, which may run into it. */
 private val Inset = GlanceModifier.padding(horizontal = StartLayout.CAPTION_BLEED_DP.dp)
 
@@ -176,11 +167,11 @@ private fun ColumnScope.SmallContent(m: StartWidgetModel, f: WidgetFrame) {
     val sz = fit.sizes
     val words: @Composable () -> Unit = {
         if (WidgetRtl) {
-            FontText(fit.words.name, WidgetText.BODY_SP, Color.White, strong = true)
-            fit.words.line?.let { FontText(it, WidgetText.SECONDARY_SP, RingWidget.Muted) }
+            FontText(fit.words.name, WidgetText.BODY_SP, Flat.Ink, strong = true)
+            fit.words.line?.let { FontText(it, WidgetText.SECONDARY_SP, Flat.Muted) }
         } else {
-            Text(fit.words.name, style = NameStyle, maxLines = 1)
-            fit.words.line?.let { Text(it, style = WidgetType.secondary, maxLines = 1) }
+            FontText(fit.words.name, WidgetText.BODY_SP, Flat.Ink, medium = true, maxWidthDp = f.contentWidth)
+            fit.words.line?.let { FontText(it, WidgetText.SECONDARY_SP, Flat.Muted, maxWidthDp = f.contentWidth) }
         }
     }
     Gap()
@@ -235,8 +226,8 @@ private fun ColumnScope.StatusSmallContent(m: StartWidgetModel, line: StatusLine
     }
     Gap()
     Column(GlanceModifier.fillMaxWidth()) {
-        Text(fit.words.name, style = NameStyle, maxLines = 1)
-        fit.words.line?.let { Text(it, style = WidgetType.secondary, maxLines = 1) }
+        FontText(fit.words.name, WidgetText.BODY_SP, Flat.Ink, medium = true, maxWidthDp = f.contentWidth)
+        fit.words.line?.let { FontText(it, WidgetText.SECONDARY_SP, Flat.Muted, maxWidthDp = f.contentWidth) }
     }
     Spacer(GlanceModifier.height(edge.dp))
 }
@@ -382,8 +373,8 @@ private fun ColumnScope.SmallRecording(m: StartWidgetModel, r: StartRecording, f
     Gap()
     Column(GlanceModifier.fillMaxWidth()) {
         Timer(r, fit.timerSp)
-        Text(fit.name, style = NameStyle, maxLines = 1)
-        if (fit.since == StartLayout.SincePlace.Under) Text(if (r.paused) r.status else r.since, style = WidgetType.secondary, maxLines = 1)
+        FontText(fit.name, WidgetText.BODY_SP, Flat.Ink, medium = true, maxWidthDp = f.contentWidth)
+        if (fit.since == StartLayout.SincePlace.Under) FontText(if (r.paused) r.status else r.since, WidgetText.SECONDARY_SP, Flat.Muted, maxWidthDp = f.contentWidth)
     }
     Gap()
 }
@@ -422,16 +413,16 @@ private fun RecordingRow(m: StartWidgetModel, r: StartRecording, fit: StartLayou
         UsualTile(r.sport, true, fit.sizes, f.density)
         Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
         Column(GlanceModifier.defaultWeight()) {
-            Text(fit.name, style = NameStyle, maxLines = 1)
+            FontText(fit.name, WidgetText.BODY_SP, Flat.Ink, medium = true, maxWidthDp = f.contentWidth)
             if (fit.status) Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    ImageProvider(dotBitmap(if (r.paused) Color.White.copy(alpha = 0.5f) else Ink, f.density)),
+                    ImageProvider(dotBitmap(if (r.paused) Flat.Ink.copy(alpha = 0.5f) else Ink, f.density)),
                     contentDescription = null,
                     modifier = GlanceModifier.size(StartLayout.DOT_DP.dp),
                     contentScale = ContentScale.FillBounds,
                 )
                 Spacer(GlanceModifier.width(StartLayout.DOT_GAP_DP.dp))
-                Text(r.status, style = WidgetType.secondary, maxLines = 1)
+                FontText(r.status, WidgetText.SECONDARY_SP, Flat.Muted)
             }
         }
         Spacer(GlanceModifier.width(StartLayout.ROW_GAP_DP.dp))
@@ -446,11 +437,11 @@ private fun TimerRow(r: StartRecording, fit: StartLayout.Recording) {
         StartLayout.SincePlace.Beside -> Row(GlanceModifier.fillMaxWidth().then(Inset), verticalAlignment = Alignment.Bottom) {
             Timer(r, fit.timerSp)
             Spacer(GlanceModifier.width(StartLayout.SINCE_GAP_DP.dp))
-            Text(r.since, style = WidgetType.secondary, maxLines = 1)
+            FontText(r.since, WidgetText.SECONDARY_SP, Flat.Muted)
         }
         StartLayout.SincePlace.Under -> Column(GlanceModifier.fillMaxWidth().then(Inset)) {
             Timer(r, fit.timerSp)
-            Text(r.since, style = WidgetType.secondary, maxLines = 1)
+            FontText(r.since, WidgetText.SECONDARY_SP, Flat.Muted)
         }
         StartLayout.SincePlace.None -> Box(GlanceModifier.fillMaxWidth().then(Inset)) { Timer(r, fit.timerSp) }
     }
@@ -493,7 +484,7 @@ private fun Action(m: StartWidgetModel, sz: StartLayout.Sizes, f: WidgetFrame, p
                 .background(ImageProvider(pillBitmap(w, sz.play, f.density)), ContentScale.FillBounds)
                 .clickable(actionStartActivity(openLiveWorkout(context))),
             contentAlignment = Alignment.Center,
-        ) { Text(StartWidgetModel.OPEN, style = OpenStyle, maxLines = 1) }
+        ) { FontText(StartWidgetModel.OPEN, WidgetText.BODY_SP, Flat.Dark, medium = true) }
         return
     }
     if (pill) {
@@ -559,7 +550,7 @@ private fun TileRow(tiles: StartLayout.Tiles, f: WidgetFrame) {
 /** The next sports' tiles: their height at most, the gap between them, their corner, their names' size. */
 private const val TILE_ROW_DP = 40f
 private const val TILE_GAP_DP = 8f
-private const val TILE_RADIUS_DP = 13f
+private const val TILE_RADIUS_DP = 16f
 private const val TILE_SP = 11.5f
 
 /** The Start pill's height at most, dp. */
@@ -594,9 +585,9 @@ private fun Figures(m: StartWidgetModel, fit: StartLayout.Figures) {
 @Composable
 private fun FigureRow(label: String, value: String) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = WidgetType.caption, maxLines = 1)
+        FontText(label, WidgetText.CAPTION_SP, Flat.Muted, medium = true)
         Spacer(GlanceModifier.defaultWeight())
-        Text(value, style = WidgetType.body, maxLines = 1)
+        FontText(value, WidgetText.BODY_SP, Flat.Ink)
     }
 }
 
@@ -613,7 +604,7 @@ private const val BITMAP_EXTRA = 1.3
  */
 internal fun tileBitmap(
     icon: ImageVector, sizeDp: Float, cornerDp: Float, iconDp: Float, density: Float,
-    background: Color = RingWidget.Card, ink: Color = Color.White,
+    background: Color = RingWidget.Card, ink: Color = Flat.Ink,
 ): Bitmap {
     val s = sizeDp * density
     val r = cornerDp * density

@@ -71,7 +71,7 @@ private fun EnergyContent(data: EnergyWidget.Shown) {
             FlatWaiting(m.title, Flat.Energy, m.waiting, frame)
             return@FlatWidget
         }
-        val hero = FlatHero(number, null, m.band, Flat.EnergyWord, energyLine(m, m.now), m.description)
+        val hero = FlatHero(number, null, m.band, Flat.Muted, energyLine(m, m.now), m.description)
         val curve = m.curve
         val chart = if (curve.count { it != null } < 2) null else FlatChart(m.description, maxSmall = 50f) { w, h, d, _ -> energyCurve(w, h, d, curve) }
         FlatMetric(m.title, Flat.Energy, null, hero, chart, m.figures.map { FlatRowItem(it.label, it.value) }, frame)

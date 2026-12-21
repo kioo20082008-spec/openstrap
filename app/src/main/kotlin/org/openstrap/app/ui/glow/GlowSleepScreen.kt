@@ -1,5 +1,6 @@
 package org.openstrap.app.ui.glow
 
+import androidx.compose.foundation.layout.FlowRow
 import org.openstrap.app.R
 import org.openstrap.app.ui.theme.AppColors
 import androidx.compose.ui.res.stringResource
@@ -440,7 +441,7 @@ private fun HeaderStat(label: String, value: String, note: String?) {
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Text(label, color = AppColors.muted, style = GlowType.caption.copy(fontSize = 12.sp), maxLines = 1)
         Text(value, Modifier.padding(top = 2.dp), color = AppColors.ink, maxLines = 1, style = W1Figure.copy(fontSize = 22.sp, lineHeight = 26.sp))
-        if (note != null) Text(note, Modifier.padding(top = 2.dp), color = AppColors.muted, style = GlowType.caption, maxLines = 1)
+        if (note != null) Text(note, Modifier.padding(top = 2.dp), color = AppColors.muted, style = GlowType.caption, maxLines = 2)
     }
 }
 
@@ -474,7 +475,7 @@ private fun StagesCard(state: DayUiState, session: org.openstrap.app.data.db.Sle
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 totals.forEach { (stage, _) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(w1StageColor(stage)))
