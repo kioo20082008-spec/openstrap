@@ -617,10 +617,10 @@ fun GlowHypnogram(
     rowColors: List<Color>? = null,
     /** The part kept, as fractions of the chart: what's either side is dimmed (a sleep whose times the user moved). */
     kept: ClosedFloatingPointRange<Float>? = null,
-    /** Text for the touch readout on a stage; null turns scrubbing off. */
-    describe: ((GlowStage) -> String)? = null,
     /** The names go down the right, for stages that start on the right; the caller mirrors [stages] and [labels]. */
     namesAtEnd: Boolean = false,
+    /** Text for the touch readout on a stage; null turns scrubbing off. */
+    describe: ((GlowStage) -> String)? = null,
 ) {
     val m = rememberTextMeasurer()
     var touchX by remember { mutableStateOf<Float?>(null) }
