@@ -39,7 +39,7 @@
     <string name="glow_sleep_w1_need">حاجتك ⁨%1$s⁩</string>
     <string name="glow_sleep_w1_efficiency">الكفاءة</string>
     <string name="glow_sleep_w1_stages_title">مراحل النوم</string>
-    <string name="glow_sleep_w1_times">⁨%1$s⁩ ← ⁨%2$s⁩</string>
+    <string name="glow_sleep_w1_times">\u200F⁨%1$s⁩ ← ⁨%2$s⁩</string>
     <string name="glow_sleep_w1_parts_title">من وين جات النتيجة</string>
     <string name="glow_sleep_w1_parts_note">من 100</string>
     <string name="glow_sleep_w1_continuity">الاستمرار</string>

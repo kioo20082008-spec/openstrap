@@ -238,18 +238,27 @@ internal fun GlowSleepStages(spans: List<StageSpan>, height: Dp, compact: Boolea
     val rows = DayViewModel.SLEEP_STAGE_ROWS
     val byRow = rows.entries.associate { it.value to (SLEEP_NAMES[it.key] ?: "") }
     val names = (0 until rows.size).map { byRow[it] ?: "" }
-    val stages = remember(spans) { sleepHypnogramStages(spans) }
+    val mirror = sleepStartsRight()
+    val stages = remember(spans, mirror) {
+        sleepHypnogramStages(spans).let { all -> if (mirror) all.map { GlowStage(1f - it.to, 1f - it.from, it.row) }.sortedBy { it.from } else all }
+    }
     val resources = LocalResources.current
     fun at(f: Float) = clock(start + ((end - start) * f).toLong())
     // Compact, as on Today's Last night card, the rows are too close for their names and the card's title has the times.
     val colors = SleepRowColors
     GlowHypnogram(
-        stages, names, height = height, labels = if (compact) emptyList() else listOf(clock(start), clock(end)), showNames = !compact,
+        stages, names, height = height,
+        labels = if (compact) emptyList() else listOf(clock(start), clock(end)).let { if (mirror) it.reversed() else it },
+        showNames = !compact, namesAtEnd = mirror && !compact,
         rowColors = colors,
-        kept = kept?.let { (it.first - start).toFloat() / (end - start)..(it.last - start).toFloat() / (end - start) },
+        kept = kept?.let {
+            val from = (it.first - start).toFloat() / (end - start)
+            val to = (it.last - start).toFloat() / (end - start)
+            if (mirror) 1f - to..1f - from else from..to
+        },
     ) { st ->
         val mins = (((end - start) * (st.to - st.from)) / 60).toInt().coerceAtLeast(1)
-        resources.getString(R.string.glow_sleep_stage_span, names[st.row], Ranges.of(at(st.from), at(st.to)), mins)
+        resources.getString(R.string.glow_sleep_stage_span, names[st.row], Ranges.of(at(if (mirror) 1f - st.to else st.from), at(if (mirror) 1f - st.from else st.to)), mins)
     }
 }
 
@@ -490,7 +499,8 @@ private fun StagesCard(state: DayUiState, session: org.openstrap.app.data.db.Sle
 
 /**
  * The night on four lanes, awake at the top to deep at the foot: each stage a rounded block in its colour, thin
- * connectors between lanes, recessive lane lines, then bedtime, every other hour and waking under it. Left to right.
+ * connectors between lanes, recessive lane lines, then bedtime, every other hour and waking under it. Starts on the
+ * right in Arabic ([sleepStartsRight]).
  */
 @Composable
 private fun W1Hypnogram(spans: List<StageSpan>) {
@@ -528,33 +538,36 @@ private fun W1Hypnogram(spans: List<StageSpan>) {
             )
         }
     }
+    val mirror = sleepStartsRight()
     Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = described }) {
         val axisH = 20.dp.toPx()
         val plotH = size.height - axisH
         val lane = plotH / rows.size
         val inset = 5.dp.toPx()
-        fun x(f: Float) = f.coerceIn(0f, 1f) * size.width
+        fun x(f: Float) = f.coerceIn(0f, 1f).let { if (mirror) 1f - it else it } * size.width
         fun mid(row: Int) = lane * row + lane / 2
         for (row in 0 until rows.size) drawLine(grid, Offset(0f, mid(row)), Offset(size.width, mid(row)), 1.dp.toPx())
         stages.zipWithNext { a, b ->
             if (a.row != b.row) drawLine(connector, Offset(x(a.to), mid(a.row)), Offset(x(a.to), mid(b.row)), 1.dp.toPx())
         }
         stages.forEach { s ->
-            val left = x(s.from)
-            val w = (x(s.to) - left - 1.dp.toPx()).coerceAtLeast(3.dp.toPx())
+            val left = minOf(x(s.from), x(s.to))
+            val w = (maxOf(x(s.from), x(s.to)) - left - 1.dp.toPx()).coerceAtLeast(3.dp.toPx())
             drawRoundRect(rowColor[s.row], Offset(left, lane * s.row + inset), Size(w, lane - 2 * inset), CornerRadius(4.dp.toPx()))
         }
         val y = plotH + 4.dp.toPx()
         val first = measurer.measure(edges.first, axis)
         val last = measurer.measure(edges.second, axis)
-        drawText(first, topLeft = Offset(0f, y))
-        drawText(last, topLeft = Offset(size.width - last.size.width, y))
+        val atLeft = if (mirror) last else first
+        val atRight = if (mirror) first else last
+        drawText(atLeft, topLeft = Offset(0f, y))
+        drawText(atRight, topLeft = Offset(size.width - atRight.size.width, y))
         val gap = 8.dp.toPx()
         ticks.forEach { (f, label) ->
             val t = measurer.measure(label, axis)
             val left = x(f) - t.size.width / 2
             // An hour too close to bedtime or waking gives way to them.
-            if (left > first.size.width + gap && left + t.size.width < size.width - last.size.width - gap) drawText(t, topLeft = Offset(left, y))
+            if (left > atLeft.size.width + gap && left + t.size.width < size.width - atRight.size.width - gap) drawText(t, topLeft = Offset(left, y))
         }
     }
 }

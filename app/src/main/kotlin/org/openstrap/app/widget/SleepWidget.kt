@@ -71,7 +71,7 @@ private fun SleepContent(m: SleepWidgetModel) {
             FlatWaiting(label, Flat.Sleep, m.waiting, frame)
             return@FlatWidget
         }
-        val hero = FlatHero(number, null, null, Flat.Ink, sleepLine(m), listOfNotNull(m.asleep, m.scoreDescription).joinToString(", "), smallSize = SMALL_NUMBER_DP)
+        val hero = FlatHero(number, null, null, Flat.Ink, sleepLine(m), listOfNotNull(m.asleep, m.scoreDescription).joinToString(", "), smallSize = SMALL_NUMBER_DP, below = needLine(m))
         val spans = m.spans
         val chart = if (spans.isEmpty() || m.nightTo <= m.nightFrom) null else FlatChart(
             m.legend.joinToString(", ") { it.label }, maxSmall = 44f, min = 20f,
@@ -84,18 +84,18 @@ private fun SleepContent(m: SleepWidgetModel) {
 }
 
 /**
- * "Need 8:30 · 22:58 → 06:56" in the muted grey; "Earlier night" first while yesterday's night stands in, so it isn't
- * taken for last night's. Null with nothing to say.
+ * "22:58 → 06:56" in the muted grey; "Earlier night" first while yesterday's night stands in, so it isn't taken for
+ * last night's. Null with nothing to say.
  */
 private fun sleepLine(m: SleepWidgetModel): List<Pair<String, Color>>? {
-    val parts = listOfNotNull(
-        m.note?.takeIf { m.stale },
-        m.need?.let { "${Strings.app.get(R.string.system_widget_flat_need)} $it" }.takeIf { !m.stale },
-        m.bedWake,
-    )
+    val parts = listOfNotNull(m.note?.takeIf { m.stale }, m.bedWake)
     if (parts.isEmpty()) return null
     return listOf(parts.joinToString(" · ") to Flat.Muted)
 }
+
+/** "Need 8:30", under the night's times; not for a night standing in from before. */
+private fun needLine(m: SleepWidgetModel): List<Pair<String, Color>>? =
+    m.need?.takeIf { !m.stale }?.let { listOf("${Strings.app.get(R.string.system_widget_flat_need)} $it" to Flat.Muted) }
 
 /** The night's score in its small violet pill. */
 @Composable

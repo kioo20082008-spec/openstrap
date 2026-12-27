@@ -82,7 +82,7 @@
     <string name="system_widget_flat_hrv">تقلّب</string>
     <string name="system_widget_flat_resting">راحة</string>
     <string name="system_widget_flat_need">حاجتك</string>
-    <string name="system_widget_flat_bed_wake">⁨%1$s⁩ ← ⁨%2$s⁩</string>
+    <string name="system_widget_flat_bed_wake">\u200F⁨%1$s⁩ ← ⁨%2$s⁩</string>
     <string name="system_widget_flat_woke_at">صحيت على</string>
     <string name="system_widget_flat_started_at">بدأت على</string>
     <string name="system_widget_flat_down">نزلت</string>

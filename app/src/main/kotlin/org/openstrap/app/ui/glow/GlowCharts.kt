@@ -619,6 +619,8 @@ fun GlowHypnogram(
     kept: ClosedFloatingPointRange<Float>? = null,
     /** Text for the touch readout on a stage; null turns scrubbing off. */
     describe: ((GlowStage) -> String)? = null,
+    /** The names go down the right, for stages that start on the right; the caller mirrors [stages] and [labels]. */
+    namesAtEnd: Boolean = false,
 ) {
     val m = rememberTextMeasurer()
     var touchX by remember { mutableStateOf<Float?>(null) }
@@ -632,7 +634,7 @@ fun GlowHypnogram(
                 touchX = x
                 // A tick each time the finger crosses into another stage (spec 3.6).
                 val stage = x?.takeIf { width > nameWidth }?.let { tx ->
-                    val f = (tx - nameWidth) / (width - nameWidth)
+                    val f = (tx - if (namesAtEnd) 0f else nameWidth) / (width - nameWidth)
                     stages.indexOfFirst { f >= it.from && f <= it.to }.takeIf { it >= 0 }
                 }
                 if (stage != null && lastStage != null && stage != lastStage) haptics.perform(org.openstrap.app.ui.components.HapticEvent.ScrubStep)
@@ -641,7 +643,9 @@ fun GlowHypnogram(
         }.drawWithCache {
             val nameW = if (showNames) 46.dp.toPx() else 0f
             // The shared hypnogram geometry ([hypnogramGeometry]), as a widget's chart draws it.
-            val g = hypnogramGeometry(stages, rowNames.size, size.width, size.height, density, nameW, axis = labels.isNotEmpty())
+            val lead = if (namesAtEnd) 0f else nameW
+            val plotEnd = if (namesAtEnd) size.width - nameW else size.width
+            val g = hypnogramGeometry(stages, rowNames.size, plotEnd, size.height, density, lead, axis = labels.isNotEmpty())
                 ?: return@drawWithCache nothing()
             val h = g.plotBottom
             // A name that doesn't fit its column ends in an ellipsis rather than running onto the plot.
@@ -652,16 +656,16 @@ fun GlowHypnogram(
             val axisLabels = m.measureAll(labels)
             onDrawBehind {
                 rowNames.indices.forEach { row ->
-                    gridLine(g.rowY[row], x0 = nameW)
-                    if (showNames) text(names[row], 0f, g.rowY[row] - 7.dp.toPx())
+                    gridLine(g.rowY[row], x0 = lead, x1 = plotEnd)
+                    if (showNames) text(names[row], if (namesAtEnd) plotEnd + 6.dp.toPx() else 0f, g.rowY[row] - 7.dp.toPx())
                 }
                 drawHypnogramBands(g, rowColors)
                 if (kept != null) {
                     val dim = AppColors.shade.copy(alpha = 0.65f)
                     val a = g.xOf(kept.start.coerceIn(0f, 1f))
                     val b = g.xOf(kept.endInclusive.coerceIn(0f, 1f))
-                    if (a > nameW) drawRect(dim, Offset(nameW, 0f), Size(a - nameW, h))
-                    if (b < size.width) drawRect(dim, Offset(b, 0f), Size(size.width - b, h))
+                    if (a > lead) drawRect(dim, Offset(lead, 0f), Size(a - lead, h))
+                    if (b < plotEnd) drawRect(dim, Offset(b, 0f), Size(plotEnd - b, h))
                 }
                 axisLabels.forEachIndexed { i, l ->
                     val f = if (axisLabels.size == 1) 0f else i / (axisLabels.size - 1f)
@@ -669,8 +673,8 @@ fun GlowHypnogram(
                 }
                 val tx = touchX
                 if (describe != null && tx != null) {
-                    val x = tx.coerceIn(nameW, size.width)
-                    val f = (x - nameW) / (size.width - nameW)
+                    val x = tx.coerceIn(lead, plotEnd)
+                    val f = (x - lead) / (plotEnd - lead)
                     // The stage under the finger, or the nearest one when the finger is in a gap.
                     val band = g.bands.firstOrNull { f >= it.stage.from && f < it.stage.to }
                         ?: g.bands.minBy { minOf(kotlin.math.abs(it.stage.from - f), kotlin.math.abs(it.stage.to - f)) }
@@ -1114,13 +1118,20 @@ internal inline fun DrawScope.drawZoneLine(count: Int, stroke: Float, at: (Int) 
 // The list arrives whole with each day or night and never changes in place. Kept from before its type moved to presentation.
 @Suppress("UnstableCollections", "ComposeUnstableCollections")
 fun StageStrip(spans: List<StageSpan>, modifier: Modifier = Modifier, height: Dp = 6.dp) {
+    val mirror = sleepStartsRight()
     Canvas(modifier.fillMaxWidth().height(height)) {
         // The same geometry a widget's strip is drawn from (widgets spec 6.2).
         org.openstrap.app.ui.glow.draw.stageStripSegments(spans, size.width, size.height).forEach { s ->
-            drawLine(w1StageColor(s.stage), Offset(s.x0, size.height / 2), Offset(s.x1, size.height / 2), size.height, StrokeCap.Round)
+            val x0 = if (mirror) size.width - s.x0 else s.x0
+            val x1 = if (mirror) size.width - s.x1 else s.x1
+            drawLine(w1StageColor(s.stage), Offset(x0, size.height / 2), Offset(x1, size.height / 2), size.height, StrokeCap.Round)
         }
     }
 }
+
+/** Sleep stages start on the right in Arabic, unlike the other charts: the night reads as the page does. */
+@Composable
+internal fun sleepStartsRight(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "ar"
 
 /**
  * Charts read left to right in every language, as clocks and calendars on them do: labels laid out beside a chart

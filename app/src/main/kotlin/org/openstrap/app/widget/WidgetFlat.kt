@@ -408,6 +408,8 @@ internal class FlatHero(
     val line: List<Pair<String, Color>>?,
     val description: String?,
     val smallSize: Float = Flat.NUMBER_SMALL,
+    /** A second muted line under [line]; the first to go when short of room. */
+    val below: List<Pair<String, Color>>? = null,
 )
 
 /**
@@ -453,8 +455,10 @@ private fun ColumnScope.FlatSmall(label: String, hue: Color, end: FlatEnd?, hero
     val sized = minOf(hero.smallSize, avail * 0.45f / (FlatNumeral.height(1f, hero.number)))
     val fit = FlatNumeral.measure(context, hero.number, hero.unit, sized, (w - wordW).coerceAtLeast(w * 0.5f))
     val lineH = if (hero.line != null) fontLine(context, Flat.LINE_SP) + Flat.LINE_GAP_DP else 0f
-    val rest = avail - fit.height - lineH - Flat.CHART_GAP_DP
+    var rest = avail - fit.height - lineH - Flat.CHART_GAP_DP
     val showLine = hero.line != null && (chart == null || rest >= 24f)
+    val showBelow = showLine && hero.below != null && rest - lineH >= if (chart == null) 0f else 24f
+    if (showBelow) rest -= lineH
     val chartH = chart?.let { c ->
         val room = if (showLine) rest else avail - fit.height - Flat.CHART_GAP_DP
         room.coerceAtMost(c.maxSmall).takeIf { it >= c.min }
@@ -465,6 +469,10 @@ private fun ColumnScope.FlatSmall(label: String, hue: Color, end: FlatEnd?, hero
     if (showLine) {
         Spacer(GlanceModifier.height(Flat.LINE_GAP_DP.dp))
         ToneText(hero.line!!, Flat.LINE_SP, w)
+    }
+    if (showBelow) {
+        Spacer(GlanceModifier.height(Flat.LINE_GAP_DP.dp))
+        ToneText(hero.below!!, Flat.LINE_SP, w)
     }
     Spacer(GlanceModifier.defaultWeight())
     if (chart != null && chartH > 0f) ChartImage(chart, f.flatDrawWidth, chartH, f.density, wide = false, GlanceModifier.fillMaxWidth())
@@ -512,6 +520,7 @@ private fun ColumnScope.FlatSide(label: String, hue: Color, end: FlatEnd?, hero:
     val fit = if (beside) alone else FlatNumeral.measure(context, hero.number, hero.unit, sized, blockW)
     val wordH = if (!beside && hero.word != null) fontLine(context, Flat.WORD_SP) + Flat.LINE_GAP_DP else 0f
     val showLine = hero.line != null && fit.height + wordH + lineH <= body + 0.5f
+    val showBelow = showLine && hero.below != null && fit.height + wordH + 2 * lineH <= body + 0.5f
     val chartH = chart?.let { c -> body.coerceAtMost(c.maxSide).takeIf { it >= c.min } } ?: 0f
     val chartW = f.flatDrawWidth - blockW - Flat.SIDE_GAP_DP
     FlatTopRow(label, hue, top, f, end?.view)
@@ -529,6 +538,10 @@ private fun ColumnScope.FlatSide(label: String, hue: Color, end: FlatEnd?, hero:
             if (showLine) {
                 Spacer(GlanceModifier.height(Flat.LINE_GAP_DP.dp))
                 ToneText(hero.line!!, Flat.LINE_SP, blockW)
+                if (showBelow) {
+                    Spacer(GlanceModifier.height(Flat.LINE_GAP_DP.dp))
+                    ToneText(hero.below!!, Flat.LINE_SP, blockW)
+                }
             }
         }
     }
@@ -700,15 +713,15 @@ internal fun recoveryBars(context: Context, w: Float, h: Float, density: Float, 
         }
     }
 
-/** A night's stages on four lanes, awake at the top and deep at the bottom, [w] by [h] px, left to right from [from] to [to]. */
+/** A night's stages on four lanes, awake at the top and deep at the bottom, [w] by [h] px, from [from] to [to], starting on the right in Arabic. */
 internal fun hypnogram(w: Float, h: Float, density: Float, spans: List<StageSpan>, from: Long, to: Long): Bitmap =
     renderToBitmap(w, h) { c ->
         val total = (to - from).coerceAtLeast(1L).toFloat()
         val lh = h / 4
         val inset = minOf(1.5f * density, lh / 4)
         spans.forEach { s ->
-            val x = w * (s.start - from) / total
             val sw = maxOf(2f * density, w * (s.end - s.start) / total - density)
+            val x = (w * (s.start - from) / total).let { if (WidgetArabic) w - it - sw else it }
             val y = Flat.lane(s.stage) * lh + inset
             c.drawRoundRect(x, y, x + sw, y + lh - 2 * inset, 2f * density, 2f * density, fill(Flat.stage(s.stage)))
         }
