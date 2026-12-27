@@ -132,7 +132,7 @@ internal object Flat {
     }
 
     /** A sleep stage's colour ([SleepStage]'s values), as the Sleep tab's. */
-    fun stage(stage: Int): Color = w1StageColor(stage)
+    fun stage(stage: Int): Color = w1StageColor(stage, light = false)
 
     /** A stage's lane on the hypnogram, awake at the top, deep at the bottom. */
     fun lane(stage: Int): Int = when (stage) {

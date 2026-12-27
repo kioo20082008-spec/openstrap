@@ -7,7 +7,7 @@
     <string name="core_tab_vs_yesterday_up">⁨+%1$d⁩ مقارنة بالأمس</string>
     <string name="core_tab_vs_yesterday_down">⁨−%1$d⁩ مقارنة بالأمس</string>
     <string name="core_tab_same_as_yesterday">مثل الأمس</string>
-    <string name="core_tab_learning_nights">نتعلّم معدلك، ⁨%1$d⁩ من ⁨%2$d⁩ ليالٍ</string>
+    <string name="core_tab_learning_nights">نتعلّم معدلك، عدد الليالي ⁨%1$d⁩ من ⁨%2$d⁩</string>
     <string name="core_tab_factor_hrv">تقلّب النبض</string>
     <string name="core_tab_factor_resting_hr">نبض الراحة</string>
     <string name="core_tab_factor_sleep">نوم الليلة الماضية</string>
@@ -60,7 +60,7 @@
     <string name="core_tab_stage_total">⁨%1$s⁩ ⁨%2$s⁩</string>
     <string name="core_tab_asleep">نوم ⁨%1$s⁩</string>
     <string name="core_tab_slept_through">نوم متواصل</string>
-    <plurals name="core_tab_woke"><item quantity="zero">استيقظت ⁨%d⁩ مرات</item><item quantity="one">استيقظت مرة</item><item quantity="two">استيقظت مرتان</item><item quantity="few">استيقظت ⁨%d⁩ مرات</item><item quantity="many">استيقظت ⁨%d⁩ مرة</item><item quantity="other">استيقظت ⁨%d⁩ مرة</item></plurals>
+    <plurals name="core_tab_woke"><item quantity="zero">استيقظت ⁨%d⁩ مرات</item><item quantity="one">استيقظت مرة</item><item quantity="two">استيقظت مرتين</item><item quantity="few">استيقظت ⁨%d⁩ مرات</item><item quantity="many">استيقظت ⁨%d⁩ مرة</item><item quantity="other">استيقظت ⁨%d⁩ مرة</item></plurals>
     <string name="core_tab_regularity_needs">يحتاج نحو 5 أيام من اللبس</string>
     <string name="core_tab_regularity_steady">مواعيد نوم ثابتة هذا الأسبوع</string>
     <string name="core_tab_regularity_moved">تغيّرت مواعيد نومك هذا الأسبوع</string>
@@ -85,9 +85,9 @@
     <string name="core_tab_mostly_stress">أغلبها من التوتر</string>
     <string name="core_tab_mostly_awake">أغلبها من الاستيقاظ</string>
     <string name="core_tab_nothing_yet">لا شيء بعد</string>
-    <plurals name="core_tab_naps_title"><item quantity="zero">قيلولات</item><item quantity="one">قيلولة</item><item quantity="two">قيلولات</item><item quantity="few">قيلولات</item><item quantity="many">قيلولات</item><item quantity="other">قيلولات</item></plurals>
+    <plurals name="core_tab_naps_title"><item quantity="zero">قيلولات</item><item quantity="one">قيلولة</item><item quantity="two">قيلولتان</item><item quantity="few">قيلولات</item><item quantity="many">قيلولات</item><item quantity="other">قيلولات</item></plurals>
     <string name="core_tab_nap_at">الساعة ⁨%1$s⁩</string>
-    <plurals name="core_tab_naps_first_at"><item quantity="zero">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="one">⁨%1$d⁩ قيلولة، الأولى ⁨%2$s⁩</item><item quantity="two">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="few">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="many">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="other">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item></plurals>
+    <plurals name="core_tab_naps_first_at"><item quantity="zero">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="one">⁨%1$d⁩ قيلولة، الأولى ⁨%2$s⁩</item><item quantity="two">قيلولتان، الأولى ⁨%2$s⁩</item><item quantity="few">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="many">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item><item quantity="other">⁨%1$d⁩ قيلولات، الأولى ⁨%2$s⁩</item></plurals>
     <string name="core_tab_last_7_days">آخر 7 أيام</string>
     <string name="core_tab_auto_detected">اكتُشف تلقائياً</string>
     <string name="core_tab_fact_average_bpm">المتوسط ⁨%1$d⁩ ن/د</string>
@@ -99,8 +99,8 @@
     <string name="core_tab_age_for_now">عمرك حالياً</string>
     <string name="core_tab_age_for_now_waiting">عمرك حالياً. ⁨%1$s⁩</string>
     <string name="core_tab_habit_age_likely">غالباً من ⁨%1$d⁩ إلى ⁨%2$d⁩</string>
-    <plurals name="core_tab_habit_age_younger"><item quantity="zero">أصغر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="one">أصغر بسنة من الأسبوع الماضي</item><item quantity="two">أصغر بـ سنتان من الأسبوع الماضي</item><item quantity="few">أصغر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="many">أصغر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item><item quantity="other">أصغر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item></plurals>
-    <plurals name="core_tab_habit_age_older"><item quantity="zero">أكبر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="one">أكبر بسنة من الأسبوع الماضي</item><item quantity="two">أكبر بـ سنتان من الأسبوع الماضي</item><item quantity="few">أكبر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="many">أكبر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item><item quantity="other">أكبر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item></plurals>
+    <plurals name="core_tab_habit_age_younger"><item quantity="zero">أصغر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="one">أصغر بسنة من الأسبوع الماضي</item><item quantity="two">أصغر بسنتين من الأسبوع الماضي</item><item quantity="few">أصغر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="many">أصغر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item><item quantity="other">أصغر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item></plurals>
+    <plurals name="core_tab_habit_age_older"><item quantity="zero">أكبر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="one">أكبر بسنة من الأسبوع الماضي</item><item quantity="two">أكبر بسنتين من الأسبوع الماضي</item><item quantity="few">أكبر بـ ⁨%d⁩ سنوات من الأسبوع الماضي</item><item quantity="many">أكبر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item><item quantity="other">أكبر بـ ⁨%d⁩ سنة من الأسبوع الماضي</item></plurals>
     <string name="core_tab_habit_age_same">مثل الأسبوع الماضي</string>
     <string name="core_tab_age_range">⁨%1$d⁩ إلى ⁨%2$d⁩</string>
     <string name="core_tab_your_age">أنت، ⁨%1$d⁩</string>

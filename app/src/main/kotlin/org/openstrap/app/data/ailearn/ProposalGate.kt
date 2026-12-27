@@ -81,6 +81,8 @@ object ProposalGate {
         undone: Set<String>,
         plausibility: Plausibility?,
         knobs: Boolean = true,
+        /** [learned] as it stood before anything the AI moved today: what [DAILY_STEP] is counted from. */
+        dayStart: ChargeTuning = learned,
     ): Judged {
         // The last of each key wins; keys that are neither a knob nor the sleep need are dropped; only the first few are looked at.
         val byKey = LinkedHashMap<String, RawProposal>()
@@ -113,7 +115,8 @@ object ProposalGate {
                 else -> {
                     val want = checkNotNull(to)
                     val clamped = want < knob.min || want > knob.max
-                    val target = step(knob, knob.snap(want), current)
+                    val from = knob.read(dayStart)
+                    val target = step(knob, knob.snap(want), from)
                     if (target == current) {
                         unchanged++
                         continue
@@ -127,7 +130,7 @@ object ProposalGate {
                     } else {
                         tuning = candidate
                         before = after
-                        verdicts += Verdict.Accepted(knob, current, target, clamped, limited, p.evidence, p.confidence ?: 0)
+                        verdicts += Verdict.Accepted(knob, from, target, clamped, limited, p.evidence, p.confidence ?: 0)
                     }
                 }
             }

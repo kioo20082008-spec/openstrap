@@ -165,7 +165,10 @@ object BodyProfile {
         for (s in ProfileSection.entries) {
             val v = o.opt(s.key)
             if (v !is JSONArray) continue
-            sections[s] = (0 until v.length()).mapNotNull { statement(v.opt(it)) }.sortedByDescending { it.confidence }.take(MAX_PER_SECTION)
+            val read = (0 until v.length()).mapNotNull { statement(v.opt(it)) }.sortedByDescending { it.confidence }.take(MAX_PER_SECTION)
+            // Only an empty list clears a section: one whose statements can't be read leaves what was learned.
+            if (read.isEmpty() && v.length() > 0) continue
+            sections[s] = read
         }
         return Profile(
             updated = date(o.opt("u")), from = date(o.opt("from")), to = date(o.opt("to")),

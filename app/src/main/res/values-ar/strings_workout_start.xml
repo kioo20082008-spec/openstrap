@@ -66,8 +66,8 @@
     <string name="workout_start_work_rest">⁨%1$d⁩ / ⁨%2$d⁩</string>
     <string name="workout_start_every">كل ⁨%1$s⁩</string>
     <string name="workout_start_total_line">⁨%1$s⁩ إجمالاً</string>
-    <string name="workout_start_structure_timed">⁨%1$d⁩ / ⁨%2$d⁩، ⁨%3$d⁩ جولات</string>
-    <string name="workout_start_structure_every">كل ⁨%1$s⁩، ⁨%2$d⁩ جولات</string>
+    <string name="workout_start_structure_timed">⁨%1$d⁩ / ⁨%2$d⁩، الجولات: ⁨%3$d⁩</string>
+    <string name="workout_start_structure_every">كل ⁨%1$s⁩، الجولات: ⁨%2$d⁩</string>
     <string name="workout_start_structure_reps">⁨%1$d⁩ × ⁨%2$s⁩</string>
     <string name="workout_start_hiit_free_note">بدون مؤقت. اللفات تحدد الجولات.</string>
     <string name="workout_start_intervals_status">يهتز السترب عند كل تبديل، فيبقى الجوال على الأرض.</string>

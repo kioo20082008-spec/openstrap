@@ -73,6 +73,9 @@ object SelfLearning {
         fun active(today: LocalDate): Boolean = status == Status.Applied && factor(last, today) > 0f
     }
 
+    /** What is kept of a removed incident that was undone or already told, so its episode is neither applied nor told again. */
+    data class Removed(val check: String, val first: LocalDate, val last: LocalDate, val undone: Boolean)
+
     data class State(
         val incidents: List<Incident> = emptyList(),
         /** When the heavy run last finished (epoch seconds) and on which day; zero and null before the first. */
@@ -80,6 +83,7 @@ object SelfLearning {
         val lastRunDay: LocalDate? = null,
         /** The days on which a notification went out, the last few. */
         val notifiedDays: List<LocalDate> = emptyList(),
+        val removed: List<Removed> = emptyList(),
     ) {
         companion object {
             val Empty = State()
@@ -127,14 +131,25 @@ object SelfLearning {
      */
     fun absorb(state: State, decisions: List<Decision>): State {
         var incidents = state.incidents
+        var removed = state.removed
         var nextId = (incidents.maxOfOrNull { it.id } ?: 0) + 1
         for (d in decisions.sortedBy { it.finding.day }) {
             val f = d.finding
             val changes = if (f.severity >= Severity.Medium) {
-                d.changes.filter { (k, v) -> k.snap(v) != k.default }.map { (k, v) -> Change(k, k.snap(v)) }.sortedBy { it.knob.ordinal }
+                // The AI may move a knob back to its published value: that is a change too, or the old value would stay.
+                d.changes.filter { (k, v) -> isAi(f.check) || k.snap(v) != k.default }.map { (k, v) -> Change(k, k.snap(v)) }.sortedBy { it.knob.ordinal }
             } else emptyList()
             val at = incidents.indexOfLast { it.check == f.check && f.day >= it.first.minusDays(EPISODE_GAP_DAYS.toLong()) && f.day <= it.last.plusDays(EPISODE_GAP_DAYS.toLong()) }
             if (at < 0) {
+                val gone = removed.indexOfFirst {
+                    it.check == f.check && f.day >= it.first.minusDays(EPISODE_GAP_DAYS.toLong()) && f.day <= it.last.plusDays(EPISODE_GAP_DAYS.toLong())
+                }
+                if (gone >= 0) {
+                    // Removed by the user: the episode goes on, unseen.
+                    val g = removed[gone]
+                    removed = removed.toMutableList().also { it[gone] = g.copy(first = minOf(g.first, f.day), last = maxOf(g.last, f.day)) }
+                    continue
+                }
                 incidents = incidents + Incident(
                     nextId++, f.check, f.severity, f.day, f.day, f.nums, if (changes.isEmpty()) Status.Informed else Status.Applied, changes, notified = false,
                     note = f.note,
@@ -151,14 +166,15 @@ object SelfLearning {
                 note = if (newest && f.note.isNotEmpty()) f.note else old.note,
                 status = when {
                     old.status == Status.Undone -> Status.Undone
-                    changes.isNotEmpty() -> Status.Applied
+                    // Only when its changes are taken: an incident is never "applied" with nothing changed.
+                    changes.isNotEmpty() && newest -> Status.Applied
                     else -> old.status
                 },
                 changes = if (old.status != Status.Undone && changes.isNotEmpty() && newest) changes else old.changes,
             )
             incidents = incidents.toMutableList().also { it[at] = merged }
         }
-        return state.copy(incidents = capAi(incidents).sortedByDescending { it.last }.take(KEEP))
+        return state.copy(incidents = capAi(incidents).sortedByDescending { it.last }.take(KEEP), removed = removed)
     }
 
     /** At most this many of what the AI body learning only noted (refused, offered, undone) are kept, the newest, so they never crowd out the self-check's own incidents. */
@@ -227,12 +243,16 @@ object SelfLearning {
     )
 
     /** Removes everything the AI proposed, applied or not: "clear what it learned" leaves the published model and no trace of it. */
-    fun clearAi(state: State): State = state.copy(incidents = state.incidents.filterNot { isAi(it.check) })
+    fun clearAi(state: State): State =
+        state.copy(incidents = state.incidents.filterNot { isAi(it.check) }, removed = state.removed.filterNot { isAi(it.check) })
 
     /** Removes incident [id] from the list; one still changing something is undone instead, so it stays until the evidence moves on. */
     fun dismiss(state: State, id: Int, today: LocalDate): State {
         val i = state.incidents.firstOrNull { it.id == id } ?: return state
-        return if (i.active(today)) undo(state, id) else state.copy(incidents = state.incidents.filter { it.id != id })
+        if (i.active(today)) return undo(state, id)
+        val remember = i.status == Status.Undone || i.notified
+        val removed = if (remember) (listOf(Removed(i.check, i.first, i.last, i.status == Status.Undone)) + state.removed).take(KEEP) else state.removed
+        return state.copy(incidents = state.incidents.filter { it.id != id }, removed = removed)
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -247,6 +267,9 @@ object SelfLearning {
         append(VERSION).append('\n')
         append("run").append(SEP).append(state.lastRun).append(SEP).append(state.lastRunDay ?: "-").append('\n')
         append("told").append(SEP).append(state.notifiedDays.joinToString(",")).append('\n')
+        for (r in state.removed) {
+            append("gone").append(SEP).append(r.check).append(SEP).append(r.first).append(SEP).append(r.last).append(SEP).append(if (r.undone) 1 else 0).append('\n')
+        }
         for (i in state.incidents) {
             append("inc").append(SEP).append(i.id).append(SEP).append(i.check).append(SEP).append(i.severity.name).append(SEP)
             append(i.first).append(SEP).append(i.last).append(SEP).append(i.status.name).append(SEP).append(if (i.notified) 1 else 0).append(SEP)
@@ -271,6 +294,7 @@ object SelfLearning {
                 when (p[0]) {
                     "run" -> state = state.copy(lastRun = p[1].toLong(), lastRunDay = p.getOrNull(2)?.takeIf { it != "-" }?.let(LocalDate::parse))
                     "told" -> state = state.copy(notifiedDays = p.getOrNull(1).orEmpty().split(',').filter { it.isNotEmpty() }.map(LocalDate::parse))
+                    "gone" -> state = state.copy(removed = state.removed + Removed(p[1], LocalDate.parse(p[2]), LocalDate.parse(p[3]), p[4] == "1"))
                     "inc" -> incidents += Incident(
                         id = p[1].toInt(), check = p[2], severity = Severity.valueOf(p[3]), first = LocalDate.parse(p[4]), last = LocalDate.parse(p[5]),
                         status = Status.valueOf(p[6]), notified = p[7] == "1",

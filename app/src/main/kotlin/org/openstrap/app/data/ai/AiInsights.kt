@@ -425,7 +425,9 @@ object AiInsights {
     /** The run of days for which [flag] is true, over every calendar day of the window (a day with no value breaks it); null with no days. */
     private fun streakOf(c: Ctx, flag: (LocalDate) -> Boolean?): Streak? {
         val first = c.days.firstOrNull()?.date ?: return null
-        val last = c.days.last().date
+        var last = c.days.last().date
+        // Today isn't over: a figure it doesn't have yet (its load, always) doesn't end a run.
+        if (last == c.input.date && flag(last) == null) last = last.minusDays(1)
         var run = 0
         var longest = 0
         var count = 0

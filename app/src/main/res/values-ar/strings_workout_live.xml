@@ -14,7 +14,7 @@
     <string name="workout_live_figure_pace_km">الوتيرة /كم</string>
     <string name="workout_live_figure_climb">م صعود</string>
     <string name="workout_live_figure_rounds_done">الجولات المنجزة</string>
-    <plurals name="workout_live_figure_sets_done"><item quantity="zero">مجموعات منجزة</item><item quantity="one">مجموعة منجزة</item><item quantity="two">مجموعتان منجزة</item><item quantity="few">مجموعات منجزة</item><item quantity="many">مجموعة منجزة</item><item quantity="other">مجموعة منجزة</item></plurals>
+    <plurals name="workout_live_figure_sets_done"><item quantity="zero">مجموعات منجزة</item><item quantity="one">مجموعة منجزة</item><item quantity="two">مجموعتان منجزتان</item><item quantity="few">مجموعات منجزة</item><item quantity="many">مجموعة منجزة</item><item quantity="other">مجموعة منجزة</item></plurals>
     <string name="workout_live_figure_kg_lifted">كغ مرفوعة</string>
     <string name="workout_live_moving_time">وقت الحركة</string>
     <string name="workout_live_unit_bpm">ن/د</string>
@@ -58,7 +58,7 @@
     <string name="workout_live_then_rest">ثم راحة ⁨%1$s⁩</string>
     <string name="workout_live_last_rep">آخر تكرار</string>
     <string name="workout_live_rep_next">التكرار ⁨%1$d⁩ التالي</string>
-    <string name="workout_live_reps_after">ثم ⁨%1$d⁩ تكرارات</string>
+    <string name="workout_live_reps_after">ثم عدد التكرارات: ⁨%1$d⁩</string>
     <string name="workout_live_rep_word">تكرار ⁨%1$s⁩</string>
     <string name="workout_live_phase_rest">راحة</string>
     <string name="workout_live_phase_warming_up">إحماء</string>
@@ -100,11 +100,11 @@
     <string name="workout_live_heart_rate">النبض ⁨%1$d⁩</string>
     <string name="workout_live_heart_rate_down">النبض ⁨%1$d⁩، انخفض ⁨%2$d⁩</string>
     <string name="workout_live_add_10_s">+10 ث</string>
-    <string name="workout_live_rounds_after">ثم ⁨%1$d⁩ جولات</string>
+    <string name="workout_live_rounds_after">ثم عدد الجولات: ⁨%1$d⁩</string>
     <string name="workout_live_rounds_start_hint">ابدأ الجولات عندما تكون جاهزاً</string>
     <string name="workout_live_all_rounds_done">أُنجزت كل الجولات الـ ⁨%1$d⁩</string>
     <string name="workout_live_start_rounds">ابدأ الجولات</string>
-    <string name="workout_live_rounds_done_description">أُنجزت ⁨%1$d⁩ من ⁨%2$d⁩ جولات</string>
+    <string name="workout_live_rounds_done_description">الجولات المنجزة: ⁨%1$d⁩ من ⁨%2$d⁩</string>
     <string name="workout_live_peaks_title">أعلى نبض في كل جولة</string>
     <string name="workout_live_peaks_description">أعلى نبض لكل جولة: ⁨%1$s⁩</string>
     <string name="workout_live_peaks_bpm">⁨%1$s⁩ ن/د</string>
@@ -135,8 +135,8 @@
     <string name="workout_live_sets_next_set">المجموعة ⁨%1$d⁩</string>
     <string name="workout_live_sets_next_set_exercise">المجموعة ⁨%1$d⁩، ⁨%2$s⁩</string>
     <string name="workout_live_sets_falling_description">النبض منذ انتهاء المجموعة</string>
-    <string name="workout_live_sets_dots_description">أُنجزت ⁨%1$d⁩ مجموعات</string>
-    <string name="workout_live_sets_dots_description_to_go">أُنجزت ⁨%1$d⁩ مجموعات، باقي ⁨%2$d⁩</string>
+    <string name="workout_live_sets_dots_description">المجموعات المنجزة: ⁨%1$d⁩</string>
+    <string name="workout_live_sets_dots_description_to_go">المجموعات المنجزة: ⁨%1$d⁩، الباقية: ⁨%2$d⁩</string>
     <string name="workout_live_sets_name_it">سمِّها</string>
     <string name="workout_live_sets_row">المجموعة ⁨%1$d⁩</string>
     <string name="workout_live_log_title">انتهت المجموعة ⁨%1$d⁩</string>

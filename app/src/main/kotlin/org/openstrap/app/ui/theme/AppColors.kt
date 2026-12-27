@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import org.openstrap.app.data.db.SleepStage
 import org.openstrap.app.data.settings.AppTheme
 
 /**
@@ -105,6 +106,18 @@ object AppColors {
         AppTheme.Oled -> Oled
         AppTheme.Cream -> Cream
         AppTheme.Dusk -> Dusk
+    }
+
+    /**
+     * A sleep stage's fill ([SleepStage]'s values), deep to awake. On a dark theme deep is the darkest violet, REM the
+     * palest and awake amber; on the light one the pale fills would fade into the page, so all four are taken darker,
+     * REM toward orchid to stay apart from light sleep. Fills, never text.
+     */
+    fun sleepStage(stage: Int, light: Boolean = this.light): Color = when (stage) {
+        SleepStage.DEEP -> Color(if (light) 0xFF2E2196 else 0xFF4A3AD1)
+        SleepStage.REM -> Color(if (light) 0xFFB455C8 else 0xFFC7BCFF)
+        SleepStage.AWAKE -> Color(if (light) 0xFFC27400 else 0xFFFFC24A)
+        else -> Color(if (light) 0xFF6F5CE6 else 0xFF8C7BFF)
     }
 
     /**

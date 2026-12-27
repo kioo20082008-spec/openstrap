@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="checkin_learning">\u2068%1$d\u2069 من \u2068%2$d\u2069 صباح. بعدها نقارن طاقتك بإحساسك.</string>
-    <string name="checkin_fit">طاقتك عند الاستيقاظ تتبع إحساسك: %1$s (\u2068%2$d\u2069 صباح).</string>
+    <string name="checkin_learning">عدد الصباحات المسجّلة ⁨%1$d⁩ من ⁨%2$d⁩. بعدها نقارن طاقتك بإحساسك.</string>
+    <string name="checkin_fit">طاقتك عند الاستيقاظ تتبع إحساسك: ⁨%1$s⁩ (عدد الصباحات: ⁨%2$d⁩).</string>
     <string name="checkin_fit_strong">بقوة</string>
     <string name="checkin_fit_middle">بشكل متوسط</string>
     <string name="checkin_fit_weak">بضعف، فالحساب ما يناسبك بعد</string>
-    <string name="checkin_cal_learning">ضبط الطاقة عليك يبدأ عند \u2068%2$d\u2069 صباح (عندك \u2068%1$d\u2069).</string>
+    <string name="checkin_cal_learning">ضبط الطاقة عليك يبدأ عندما يصل عدد الصباحات إلى ⁨%2$d⁩ (عندك ⁨%1$d⁩).</string>
     <string name="checkin_cal_active">الطاقة مضبوطة عليك وتتبع إحساسك أفضل (\u2068%1$s\u2069 بعد ما كانت \u2068%2$s\u2069).</string>
     <string name="checkin_cal_not_needed">الطاقة ما تحتاج ضبط: تتبع إحساسك أصلاً.</string>
     <string name="checkin_cal_no_gain">جرّبنا نضبط الطاقة عليك: ما لقينا أفضل من الحساب العادي.</string>

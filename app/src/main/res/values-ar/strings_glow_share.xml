@@ -20,8 +20,8 @@
     <string name="glow_share_workout_time">وقت التمرين</string>
     <string name="glow_share_unit_reps">تكرارات</string>
     <string name="glow_share_unit_rounds">جولات</string>
-    <string name="glow_share_unit_of_reps">من ⁨%1$d⁩ تكرارات</string>
-    <string name="glow_share_unit_of_rounds">من ⁨%1$d⁩ جولات</string>
+    <string name="glow_share_unit_of_reps">من التكرارات الـ ⁨%1$d⁩</string>
+    <string name="glow_share_unit_of_rounds">من الجولات الـ ⁨%1$d⁩</string>
     <string name="glow_share_peak_bpm">الذروة ⁨%1$d⁩ ن/د</string>
     <string name="glow_share_work_minutes">⁨%1$d⁩ د من التمرين</string>
     <string name="glow_share_work_seconds">⁨%1$d⁩ ث من التمرين</string>

@@ -29,12 +29,12 @@
     <string name="you_theme_cream">كريمي فاتح</string>
     <string name="you_theme_dusk">غسق دافئ</string>
     <plurals name="you_goals_and_bests_line"><item quantity="zero">⁨%1$d⁩ تمارين أسبوعياً، أرقامك القياسية والشارات</item><item quantity="one">تمرين واحد أسبوعياً، أرقامك القياسية والشارات</item><item quantity="two">تمرينان أسبوعياً، أرقامك القياسية والشارات</item><item quantity="few">⁨%1$d⁩ تمارين أسبوعياً، أرقامك القياسية والشارات</item><item quantity="many">⁨%1$d⁩ تمريناً أسبوعياً، أرقامك القياسية والشارات</item><item quantity="other">⁨%1$d⁩ تمرين أسبوعياً، أرقامك القياسية والشارات</item></plurals>
-    <plurals name="you_diagnostics_line"><item quantity="zero">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item><item quantity="one">سطر واحد، لبلاغات الأخطاء</item><item quantity="two">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item><item quantity="few">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item><item quantity="many">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item><item quantity="other">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item></plurals>
+    <plurals name="you_diagnostics_line"><item quantity="zero">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item><item quantity="one">سطر واحد، لبلاغات الأخطاء</item><item quantity="two">سطران، لبلاغات الأخطاء</item><item quantity="few">⁨%1$d⁩ أسطر، لبلاغات الأخطاء</item><item quantity="many">⁨%1$d⁩ سطراً، لبلاغات الأخطاء</item><item quantity="other">⁨%1$d⁩ سطر، لبلاغات الأخطاء</item></plurals>
     <string name="you_footer">‏OpenStrap ⁨%1$s⁩. كل بياناتك تبقى على هذا الجوال.</string>
     <string name="you_goals_line">⁨%1$s⁩، ⁨%2$s⁩، ⁨%3$s⁩</string>
-    <plurals name="you_goals_steps"><item quantity="zero">⁨%1$s⁩ خطوة</item><item quantity="one">خطوة واحدة</item><item quantity="two">⁨%1$s⁩ خطوة</item><item quantity="few">⁨%1$s⁩ خطوة</item><item quantity="many">⁨%1$s⁩ خطوة</item><item quantity="other">⁨%1$s⁩ خطوة</item></plurals>
+    <plurals name="you_goals_steps"><item quantity="zero">⁨%1$s⁩ خطوة</item><item quantity="one">خطوة واحدة</item><item quantity="two">خطوتان</item><item quantity="few">⁨%1$s⁩ خطوات</item><item quantity="many">⁨%1$s⁩ خطوة</item><item quantity="other">⁨%1$s⁩ خطوة</item></plurals>
     <string name="you_goals_active_kcal">⁨%1$s⁩ سعرة نشطة</string>
-    <plurals name="you_goals_active_hours"><item quantity="zero">⁨%1$d⁩ ساعات نشطة</item><item quantity="one">ساعة نشطة واحدة</item><item quantity="two">ساعتان نشطة</item><item quantity="few">⁨%1$d⁩ ساعات نشطة</item><item quantity="many">⁨%1$d⁩ ساعة نشطة</item><item quantity="other">⁨%1$d⁩ ساعة نشطة</item></plurals>
+    <plurals name="you_goals_active_hours"><item quantity="zero">⁨%1$d⁩ ساعات نشطة</item><item quantity="one">ساعة نشطة واحدة</item><item quantity="two">ساعتان نشطتان</item><item quantity="few">⁨%1$d⁩ ساعات نشطة</item><item quantity="many">⁨%1$d⁩ ساعة نشطة</item><item quantity="other">⁨%1$d⁩ ساعة نشطة</item></plurals>
     <string name="you_sleep_goal_line">⁨%1$s⁩. حاجتك من النوم ⁨%2$s⁩</string>
     <string name="you_profile_empty">أضف العمر والجنس لحساب أدق للجهد والاستشفاء</string>
     <plurals name="you_profile_age"><item quantity="zero">⁨%1$d⁩ سنة</item><item quantity="one">سنة واحدة</item><item quantity="two">سنتان</item><item quantity="few">⁨%1$d⁩ سنوات</item><item quantity="many">⁨%1$d⁩ سنة</item><item quantity="other">⁨%1$d⁩ سنة</item></plurals>
@@ -81,7 +81,7 @@
     <string name="you_goals_workouts_label">التمارين</string>
     <string name="you_goals_workouts_fewer">تمارين أقل أسبوعياً</string>
     <string name="you_goals_workouts_more">تمارين أكثر أسبوعياً</string>
-    <plurals name="you_goals_workouts_value"><item quantity="zero">⁨%1$d⁩ أسبوعياً</item><item quantity="one">أسبوع واحدياً</item><item quantity="two">⁨%1$d⁩ أسبوعياً</item><item quantity="few">⁨%1$d⁩ أسبوعياً</item><item quantity="many">⁨%1$d⁩ أسبوعياً</item><item quantity="other">⁨%1$d⁩ أسبوعياً</item></plurals>
+    <plurals name="you_goals_workouts_value"><item quantity="zero">⁨%1$d⁩ أسبوعياً</item><item quantity="one">⁨%1$d⁩ أسبوعياً</item><item quantity="two">⁨%1$d⁩ أسبوعياً</item><item quantity="few">⁨%1$d⁩ أسبوعياً</item><item quantity="many">⁨%1$d⁩ أسبوعياً</item><item quantity="other">⁨%1$d⁩ أسبوعياً</item></plurals>
     <string name="you_goals_workouts_note">تُحسب التمارين التي مدتها 10 دقائق أو أكثر، بحد أقصى تمرينان يومياً.</string>
     <string name="you_goals_calories_label">السعرات</string>
     <string name="you_goals_calories_lower">خفّض هدف السعرات</string>
@@ -110,7 +110,7 @@
     <string name="you_diagnostics_copy">نسخ</string>
     <string name="you_diagnostics_clip_label">سجل OpenStrap</string>
     <string name="you_diagnostics_log">سجل السترب</string>
-    <plurals name="you_diagnostics_lines"><item quantity="zero">⁨%1$d⁩ سطر</item><item quantity="one">سطر واحد</item><item quantity="two">⁨%1$d⁩ سطر</item><item quantity="few">⁨%1$d⁩ سطر</item><item quantity="many">⁨%1$d⁩ سطر</item><item quantity="other">⁨%1$d⁩ سطر</item></plurals>
+    <plurals name="you_diagnostics_lines"><item quantity="zero">⁨%1$d⁩ سطر</item><item quantity="one">سطر واحد</item><item quantity="two">سطران</item><item quantity="few">⁨%1$d⁩ أسطر</item><item quantity="many">⁨%1$d⁩ سطراً</item><item quantity="other">⁨%1$d⁩ سطر</item></plurals>
     <string name="you_diagnostics_empty">لا توجد أحداث بعد.</string>
     <string name="you_row_weekly_report">تقريرك الأسبوعي</string>
     <string name="you_weekly_report_line">آخر 7 أيام مقارنةً بالـ 7 التي قبلها</string>

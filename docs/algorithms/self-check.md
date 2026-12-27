@@ -35,7 +35,7 @@ A correction is at full strength on the last day an incident showed the problem 
 
 ### Undo and reset
 
-Undo takes one incident's change back and keeps it listed as Undone. Reset all takes every change back at once. Remove deletes a recorded or undone incident from the list (an incident still at work is undone instead). A switch off gives the published model at once and keeps the list.
+Undo takes one incident's change back and keeps it listed as Undone. Reset all takes every change back at once. Remove deletes a recorded or undone incident from the list (an incident still at work is undone instead). A removed incident that was undone or already told is remembered, so its episode is neither applied nor told again. A switch off gives the published model at once and keeps the list.
 
 ## The checks
 

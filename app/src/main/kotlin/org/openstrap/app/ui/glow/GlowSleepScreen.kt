@@ -370,13 +370,8 @@ private fun NapsCard(state: DayUiState, modifier: Modifier, onOpen: () -> Unit) 
 
 /* ------------------------------------------------ W1 ------------------------------------------------ */
 
-/** The W1 stage colours, deep to awake: deep the darkest violet, REM the palest, awake amber. Fills, never text. */
-internal fun w1StageColor(stage: Int): Color = when (stage) {
-    org.openstrap.app.data.db.SleepStage.DEEP -> Color(0xFF4A3AD1)
-    org.openstrap.app.data.db.SleepStage.REM -> Color(0xFFC7BCFF)
-    org.openstrap.app.data.db.SleepStage.AWAKE -> Color(0xFFFFC24A)
-    else -> Color(0xFF8C7BFF)
-}
+/** The W1 stage colours as the theme has them ([AppColors.sleepStage]); the widgets, always dark, pass [light] false. */
+internal fun w1StageColor(stage: Int, light: Boolean = AppColors.light): Color = AppColors.sleepStage(stage, light)
 
 /** The stage bar and legend's order, from the start: deep, light, REM, awake. */
 private val W1StageOrder = listOf(

@@ -3,10 +3,12 @@ package org.openstrap.app.data.ailearn
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import org.openstrap.app.data.ChargeTuning
 import org.openstrap.app.data.ai.AiFailure
 import org.openstrap.app.data.selfcheck.Decision
 import org.openstrap.app.data.selfcheck.Domain
 import org.openstrap.app.data.selfcheck.Finding
+import org.openstrap.app.data.selfcheck.Knob
 import org.openstrap.app.data.selfcheck.Plan
 import org.openstrap.app.data.selfcheck.Plausibility
 import org.openstrap.app.data.selfcheck.SelfLearning
@@ -196,7 +198,8 @@ object AiLearning {
         sentRows: Int,
     ): Finished {
         val profile = BodyProfile.merge(old, answer.profile, today, dataFrom)
-        val judged = ProposalGate.judge(answer.proposals, SelfLearning.learned(self, today), undone(self, today), plausibility, knobs)
+        val learned = SelfLearning.learned(self, today)
+        val judged = ProposalGate.judge(answer.proposals, learned, undone(self, today), plausibility, knobs, dayStart(self, learned, today))
         val next = SelfLearning.absorb(self, decisions(judged, today))
         val need = judged.sleepNeed
         val after = state.copy(
@@ -221,11 +224,23 @@ object AiLearning {
         return Finished(profile, after, next, judged)
     }
 
+    /**
+     * [learned] with each knob the AI already moved [today] put back where it stood before: the daily step is counted from
+     * there, so asking again the same day ("learn now") cannot move a knob further than one step.
+     */
+    private fun dayStart(self: SelfLearning.State, learned: ChargeTuning, today: LocalDate): ChargeTuning =
+        Knob.entries.fold(learned) { t, knob ->
+            val moved = self.incidents.firstOrNull { it.check == "ai.${knob.key}" && it.status == SelfLearning.Status.Applied && it.last == today }
+            moved?.nums?.firstOrNull()?.let { knob.write(t, it) } ?: t
+        }
+
     /** The AI check ids that are still undone in [self]'s running episode: a proposal for one is refused, as the self-check does not apply an undone finding again. */
-    fun undone(self: SelfLearning.State, today: LocalDate): Set<String> =
-        self.incidents
-            .filter { SelfLearning.isAi(it.check) && it.status == SelfLearning.Status.Undone && today <= it.last.plusDays(SelfLearning.EPISODE_GAP_DAYS.toLong()) }
-            .mapTo(HashSet()) { it.check }
+    fun undone(self: SelfLearning.State, today: LocalDate): Set<String> {
+        fun running(last: LocalDate) = today <= last.plusDays(SelfLearning.EPISODE_GAP_DAYS.toLong())
+        val listed = self.incidents.filter { SelfLearning.isAi(it.check) && it.status == SelfLearning.Status.Undone && running(it.last) }.map { it.check }
+        val removed = self.removed.filter { SelfLearning.isAi(it.check) && it.undone && running(it.last) }.map { it.check }
+        return (listed + removed).toHashSet()
+    }
 
     /**
      * The incidents a judgement leaves: `ai.<knob>` (Medium, with the change) for each accepted one, `ai.no.<key>` (Low, nothing
